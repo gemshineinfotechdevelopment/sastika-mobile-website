@@ -91,6 +91,20 @@ select option {
 @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
 @keyframes tilt3d{0%,100%{transform:perspective(700px) rotateY(-12deg) rotateX(4deg)}50%{transform:perspective(700px) rotateY(12deg) rotateX(-2deg)}}
 
+.discount-badge-gleam { position: relative; overflow: hidden; }
+.discount-badge-gleam::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 25%, rgba(255,255,255,0.55) 50%, transparent 75%); transform: translateX(-120%) skewX(-20deg); animation: sheen 4.2s ease-in-out infinite; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .marquee-track { animation: none !important; }
+  .discount-badge-gleam::after { display: none !important; }
+}
+
 html,body{overflow-x:clip;width:100%;max-width:100%}
 
 .croma-container { max-width: 1440px; margin: 0 auto; width: 100%; box-sizing: border-box; }

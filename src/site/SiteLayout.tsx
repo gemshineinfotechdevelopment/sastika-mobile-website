@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { C, discount, money } from '../theme';
 import { useStore } from '../store';
 import Icon, { type IconName } from '../components/Icon';
+import { useFlyToCart } from '../components/FlyToCart';
 import logoImg from '../assets/logo.png';
 import { computeTotals } from './pricing';
 import { isAccessory, isAppliance, isIPhone, isSmartphone } from '../categoryUtils';
@@ -58,12 +60,24 @@ export default function SiteLayout() {
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
   const [bump, setBump] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const prevCount = useRef(cartCount);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const catMenuRef = useRef<HTMLDivElement>(null);
+  const { registerCartTarget } = useFlyToCart();
+  const prefersReduced = useReducedMotion();
 
   const totals = computeTotals(cart, products, '');
   const hideMobileBottomNav = pathname.startsWith('/product/') || pathname === '/checkout';
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 18);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -152,12 +166,17 @@ export default function SiteLayout() {
           position: 'sticky',
           top: 0,
           zIndex: 80,
-          background: `linear-gradient(135deg, #052622 0%, ${C.primaryDark} 55%, ${C.primary} 100%)`,
+          background: scrolled
+            ? 'rgba(5, 38, 34, 0.94)'
+            : `linear-gradient(135deg, #052622 0%, ${C.primaryDark} 55%, ${C.primary} 100%)`,
+          backdropFilter: scrolled ? 'blur(14px)' : undefined,
+          WebkitBackdropFilter: scrolled ? 'blur(14px)' : undefined,
           color: '#fff',
           flexDirection: 'column',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
+          boxShadow: scrolled ? '0 8px 24px rgba(0,0,0,0.24)' : '0 4px 16px rgba(0,0,0,0.16)',
           borderBottom: '1px solid rgba(255,255,255,0.08)',
           width: '100%',
+          transition: 'background .28s ease, box-shadow .28s ease',
         }}
       >
         {/* Row 1: Menu + Compact Logo + Location + Wishlist + Cart */}
@@ -272,8 +291,11 @@ export default function SiteLayout() {
               )}
             </button>
 
-            <button
+            <motion.button
+              ref={(el) => registerCartTarget('mobile-header', el)}
               onClick={() => nav('/cart')}
+              animate={bump && !prefersReduced ? { scale: [1, 1.18, 0.95, 1] } : { scale: 1 }}
+              transition={{ duration: 0.38, ease: 'easeOut' }}
               className="tap"
               aria-label="Cart"
               style={{
@@ -284,12 +306,15 @@ export default function SiteLayout() {
                 display: 'grid',
                 placeItems: 'center',
                 position: 'relative',
-                animation: bump ? 'pop .45s ease' : undefined,
               }}
             >
               <Icon name="cart" size={19} color={C.primaryDark} />
               {cartCount > 0 && (
-                <span
+                <motion.span
+                  key={cartCount}
+                  initial={prefersReduced ? false : { scale: 0.5 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                   style={{
                     position: 'absolute',
                     top: 4,
@@ -307,9 +332,9 @@ export default function SiteLayout() {
                   }}
                 >
                   {cartCount}
-                </span>
+                </motion.span>
               )}
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -448,9 +473,12 @@ export default function SiteLayout() {
           position: 'sticky',
           top: 0,
           zIndex: 80,
-          background: '#06332e',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.18)',
+          background: scrolled ? 'rgba(6, 51, 46, 0.94)' : '#06332e',
+          backdropFilter: scrolled ? 'blur(14px)' : undefined,
+          WebkitBackdropFilter: scrolled ? 'blur(14px)' : undefined,
+          boxShadow: scrolled ? '0 10px 28px rgba(0,0,0,0.24)' : '0 4px 20px rgba(0,0,0,0.16)',
           width: '100%',
+          transition: 'background .28s ease, box-shadow .28s ease',
         }}
       >
         {/* Top Utility Info Strip */}
@@ -603,22 +631,26 @@ export default function SiteLayout() {
             </form>
 
             {/* Desktop Live Search Dropdown */}
-            {searching && q.trim().length > 0 && (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 48,
-                  left: 0,
-                  right: 0,
-                  background: '#fff',
-                  borderRadius: 14,
-                  boxShadow: '0 18px 44px rgba(0,0,0,0.25)',
-                  border: `1px solid ${C.border}`,
-                  overflow: 'hidden',
-                  zIndex: 95,
-                  animation: 'fadeUp .18s ease',
-                }}
-              >
+            <AnimatePresence>
+              {searching && q.trim().length > 0 && (
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={prefersReduced ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  style={{
+                    position: 'absolute',
+                    top: 48,
+                    left: 0,
+                    right: 0,
+                    background: '#fff',
+                    borderRadius: 14,
+                    boxShadow: '0 18px 44px rgba(0,0,0,0.25)',
+                    border: `1px solid ${C.border}`,
+                    overflow: 'hidden',
+                    zIndex: 95,
+                  }}
+                >
                 <div
                   style={{
                     padding: '9px 16px',
@@ -697,8 +729,9 @@ export default function SiteLayout() {
                     </button>
                   </>
                 )}
-              </div>
-            )}
+              </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Right Quick Actions: Location + Account + Wishlist + Cart */}
@@ -825,8 +858,11 @@ export default function SiteLayout() {
               )}
             </button>
 
-            <button
+            <motion.button
+              ref={(el) => registerCartTarget('desktop', el)}
               onClick={() => nav('/cart')}
+              animate={bump && !prefersReduced ? { scale: [1, 1.12, 0.96, 1] } : { scale: 1 }}
+              transition={{ duration: 0.38, ease: 'easeOut' }}
               className="tap"
               title="Shopping Cart"
               aria-label="Cart"
@@ -842,13 +878,16 @@ export default function SiteLayout() {
                 fontWeight: 800,
                 fontSize: 13,
                 boxShadow: '0 3px 12px rgba(246,196,69,0.32)',
-                animation: bump ? 'pop .45s ease' : undefined,
               }}
             >
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                 <Icon name="cart" size={18} color={C.primaryDark} />
                 {cartCount > 0 && (
-                  <span
+                  <motion.span
+                    key={cartCount}
+                    initial={prefersReduced ? false : { scale: 0.5 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 440, damping: 18 }}
                     style={{
                       position: 'absolute',
                       top: -8,
@@ -867,12 +906,12 @@ export default function SiteLayout() {
                     }}
                   >
                     {cartCount}
-                  </span>
+                  </motion.span>
                 )}
               </div>
               <span>Cart</span>
               {totals.payable > 0 && <span style={{ fontWeight: 900 }}>• {money(totals.payable)}</span>}
-            </button>
+            </motion.button>
           </div>
         </div>
 
@@ -919,22 +958,26 @@ export default function SiteLayout() {
                   <Icon name="down" size={13} />
                 </button>
 
-                {desktopCatOpen && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '100%',
-                      left: 0,
-                      width: 340,
-                      background: '#fff',
-                      borderRadius: '0 14px 14px 14px',
-                      boxShadow: '0 18px 46px rgba(0,0,0,0.22)',
-                      border: `1px solid ${C.border}`,
-                      padding: 10,
-                      zIndex: 99,
-                      animation: 'fadeUp .18s ease',
-                    }}
-                  >
+                <AnimatePresence>
+                  {desktopCatOpen && (
+                    <motion.div
+                      initial={prefersReduced ? false : { opacity: 0, y: -8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={prefersReduced ? undefined : { opacity: 0, y: -8, scale: 0.98 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      style={{
+                        position: 'absolute',
+                        top: '100%',
+                        left: 0,
+                        width: 340,
+                        background: '#fff',
+                        borderRadius: '0 14px 14px 14px',
+                        boxShadow: '0 18px 46px rgba(0,0,0,0.22)',
+                        border: `1px solid ${C.border}`,
+                        padding: 10,
+                        zIndex: 99,
+                      }}
+                    >
                     {ALL_CATEGORY_ITEMS.map((item) => {
                       const count = item.countKey ? counts[item.countKey] : undefined;
                       return (
@@ -983,8 +1026,9 @@ export default function SiteLayout() {
                         </button>
                       );
                     })}
-                  </div>
-                )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               {[
@@ -1049,7 +1093,7 @@ export default function SiteLayout() {
         </div>
       </header>
 
-      {/* ==================== 3. MAIN CONTENT AREA ==================== */}
+      {/* ==================== 3. MAIN CONTENT AREA WITH SMOOTH ROUTE TRANSITIONS ==================== */}
       <main
         style={{
           flex: 1,
@@ -1058,7 +1102,17 @@ export default function SiteLayout() {
           paddingBottom: hideMobileBottomNav ? 72 : undefined,
         }}
       >
-        <Outlet />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={pathname}
+            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Outlet />
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* ==================== 4. PROFESSIONAL FOOTER ==================== */}
@@ -1232,6 +1286,7 @@ export default function SiteLayout() {
           ].map((item) => (
             <button
               key={item.key}
+              ref={item.key === 'cart' ? (el) => registerCartTarget('mobile-bottom', el) : undefined}
               type="button"
               onClick={item.onClick}
               className="tap"
@@ -1251,14 +1306,30 @@ export default function SiteLayout() {
                   position: 'relative',
                   padding: '3px 12px',
                   borderRadius: 99,
-                  background: item.active ? C.tint : 'transparent',
                   display: 'grid',
                   placeItems: 'center',
                 }}
               >
-                <Icon name={item.icon} size={19} color={item.active ? C.primary : C.muted} stroke={item.active ? 2.4 : 1.9} />
+                {item.active && (
+                  <motion.span
+                    layoutId="mobile-nav-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 99,
+                      background: C.tint,
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+                <Icon name={item.icon} size={19} color={item.active ? C.primary : C.muted} stroke={item.active ? 2.4 : 1.9} style={{ position: 'relative', zIndex: 1 }} />
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span
+                  <motion.span
+                    key={item.badge}
+                    initial={prefersReduced ? false : { scale: 0.6 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                     style={{
                       position: 'absolute',
                       top: -2,
@@ -1274,10 +1345,11 @@ export default function SiteLayout() {
                       placeItems: 'center',
                       padding: '0 3px',
                       border: '1.5px solid #fff',
+                      zIndex: 2,
                     }}
                   >
                     {item.badge}
-                  </span>
+                  </motion.span>
                 )}
               </div>
               <span style={{ fontSize: 10.5, fontWeight: item.active ? 800 : 600 }}>{item.label}</span>
@@ -1287,28 +1359,36 @@ export default function SiteLayout() {
       )}
 
       {/* ==================== 6. MOBILE CATEGORIES SHEET ==================== */}
-      {catSheetOpen && (
-        <>
-          <div
-            onClick={() => setCatSheetOpen(false)}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(6,51,46,0.55)', zIndex: 110, animation: 'fadeIn .2s ease' }}
-          />
-          <div
-            style={{
-              position: 'fixed',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              zIndex: 111,
-              background: '#fff',
-              borderRadius: '20px 20px 0 0',
-              padding: '16px 16px calc(20px + env(safe-area-inset-bottom))',
-              maxHeight: '80vh',
-              overflowY: 'auto',
-              animation: 'slideUp .25s ease',
-              boxShadow: '0 -10px 40px rgba(0,0,0,0.22)',
-            }}
-          >
+      <AnimatePresence>
+        {catSheetOpen && (
+          <>
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setCatSheetOpen(false)}
+              style={{ position: 'fixed', inset: 0, background: 'rgba(6,51,46,0.55)', zIndex: 110 }}
+            />
+            <motion.div
+              initial={prefersReduced ? false : { y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                position: 'fixed',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                zIndex: 111,
+                background: '#fff',
+                borderRadius: '20px 20px 0 0',
+                padding: '16px 16px calc(20px + env(safe-area-inset-bottom))',
+                maxHeight: '80vh',
+                overflowY: 'auto',
+                boxShadow: '0 -10px 40px rgba(0,0,0,0.22)',
+              }}
+            >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 800, color: C.primarySoft, letterSpacing: 1 }}>BROWSE STORE</div>
@@ -1355,36 +1435,45 @@ export default function SiteLayout() {
                 </button>
               ))}
             </div>
-          </div>
-        </>
-      )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* ==================== 7. SLIDE-OUT MOBILE DRAWER ==================== */}
-      {drawer && (
-        <>
-          <div
-            onClick={() => setDrawer(false)}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(6,51,46,.55)', zIndex: 110, animation: 'fadeIn .25s ease' }}
-          />
-          <aside
-            style={{
-              position: 'fixed',
-              top: 0,
-              bottom: 0,
-              left: 0,
-              width: 300,
-              maxWidth: '86vw',
-              background: `linear-gradient(185deg, #072a25 0%, ${C.primaryDark} 50%, #052622 100%)`,
-              color: '#fff',
-              zIndex: 111,
-              animation: 'slideRight .3s cubic-bezier(.2,.8,.2,1)',
-              padding: '20px 18px',
-              display: 'flex',
-              flexDirection: 'column',
-              overflowY: 'auto',
-              boxShadow: '4px 0 24px rgba(0,0,0,0.3)',
-            }}
-          >
+      <AnimatePresence>
+        {drawer && (
+          <>
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              onClick={() => setDrawer(false)}
+              style={{ position: 'fixed', inset: 0, background: 'rgba(6,51,46,.55)', zIndex: 110 }}
+            />
+            <motion.aside
+              initial={prefersReduced ? false : { x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                position: 'fixed',
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: 300,
+                maxWidth: '86vw',
+                background: `linear-gradient(185deg, #072a25 0%, ${C.primaryDark} 50%, #052622 100%)`,
+                color: '#fff',
+                zIndex: 111,
+                padding: '20px 18px',
+                display: 'flex',
+                flexDirection: 'column',
+                overflowY: 'auto',
+                boxShadow: '4px 0 24px rgba(0,0,0,0.3)',
+              }}
+            >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <div onClick={() => { setDrawer(false); nav('/'); }} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
                 <img
@@ -1514,9 +1603,10 @@ export default function SiteLayout() {
               <div style={{ fontWeight: 800, color: C.accent, marginBottom: 2 }}>Showroom Support</div>
               Call / WhatsApp: {phoneNumber}
             </div>
-          </aside>
-        </>
-      )}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* ==================== 8. PINCODE DELIVERY MODAL ==================== */}
       {pinModalOpen && (

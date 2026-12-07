@@ -1,9 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { C, discount, money } from '../theme';
 import { useStore } from '../store';
 import Icon from '../components/Icon';
 import ProductArt from '../components/ProductArt';
+import { useCanTilt } from '../components/anim';
+import { useFlyToCart } from '../components/FlyToCart';
 import { Btn, Pill, SectionHead, Stars, input } from './ui';
 import ProductCard from './ProductCard';
 import { getCategoryLabel, isAccessory, isAppliance, isIPhone } from '../categoryUtils';
@@ -21,10 +24,19 @@ export default function ProductDetail() {
   const [pinResult, setPinResult] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
   const [activeImgIdx, setActiveImgIdx] = useState(0);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const [zoomed, setZoomed] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const galleryRef = useRef<HTMLDivElement>(null);
+  const { triggerFlyToCart } = useFlyToCart();
+  const canZoomHover = useCanTilt();
+  const prefersReduced = useReducedMotion();
 
   useEffect(() => {
     setActiveImgIdx(0);
+    setSlideDir(1);
+    setZoomed(false);
     setColor(null);
     setStorage(0);
     setQty(1);
@@ -74,8 +86,18 @@ export default function ProductDetail() {
   const safeIdx = Math.min(activeImgIdx, Math.max(0, imageList.length - 1));
   const currentImg = imageList[safeIdx] || p.image;
 
-  const nextImg = () => setActiveImgIdx((prev) => (prev + 1) % imageList.length);
-  const prevImg = () => setActiveImgIdx((prev) => (prev - 1 + imageList.length) % imageList.length);
+  const nextImg = () => {
+    setSlideDir(1);
+    setActiveImgIdx((prev) => (prev + 1) % imageList.length);
+  };
+  const prevImg = () => {
+    setSlideDir(-1);
+    setActiveImgIdx((prev) => (prev - 1 + imageList.length) % imageList.length);
+  };
+  const selectImg = (idx: number) => {
+    setSlideDir(idx >= activeImgIdx ? 1 : -1);
+    setActiveImgIdx(idx);
+  };
 
   const handleTouchStart = (e: React.TouchEvent) => setTouchStartX(e.touches[0].clientX);
   const handleTouchEnd = (e: React.TouchEvent) => {
@@ -102,6 +124,12 @@ export default function ProductDetail() {
   const add = () => {
     const ok = addToCart(p.id, qty);
     if (ok) {
+      triggerFlyToCart({
+        sourceEl: galleryRef.current,
+        image: currentImg,
+        color: art,
+        name: p.name,
+      });
       setAdded(true);
       window.setTimeout(() => setAdded(false), 1500);
     }
@@ -166,8 +194,20 @@ export default function ProductDetail() {
         {/* Left Column: Image Gallery + Trust Pillars */}
         <div style={{ position: 'sticky', top: 112 }}>
           <div
+            ref={galleryRef}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
+            onMouseEnter={() => {
+              if (canZoomHover && currentImg) setZoomed(true);
+            }}
+            onMouseLeave={() => setZoomed(false)}
+            onMouseMove={(e) => {
+              if (!zoomed || !canZoomHover) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+              const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+              setZoomOrigin({ x, y });
+            }}
             style={{
               height: 'clamp(300px, 42vw, 460px)',
               borderRadius: 18,
@@ -180,11 +220,47 @@ export default function ProductDetail() {
               boxShadow: '0 4px 18px rgba(11,74,67,0.06)',
               userSelect: 'none',
               padding: 20,
+              cursor: canZoomHover && currentImg ? (zoomed ? 'zoom-out' : 'zoom-in') : 'default',
             }}
           >
-            <div className="product-card-art" key={`${art}-${currentImg}-${safeIdx}`} style={{ animation: 'fadeIn .25s ease' }}>
-              <ProductArt category={p.category} color={art} size={300} image={currentImg} alt={p.name} />
-            </div>
+            <AnimatePresence mode="wait" custom={slideDir}>
+              <motion.div
+                key={`${art}-${currentImg}-${safeIdx}`}
+                initial={prefersReduced ? false : { opacity: 0, x: slideDir * 24, scale: 0.97 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={prefersReduced ? undefined : { opacity: 0, x: -slideDir * 24, scale: 0.97 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  transform: zoomed && canZoomHover ? 'scale(1.75)' : 'scale(1)',
+                  transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                  transition: zoomed ? 'transform .12s ease-out' : 'transform .28s ease-out',
+                }}
+              >
+                <ProductArt category={p.category} color={art} size={300} image={currentImg} alt={p.name} />
+              </motion.div>
+            </AnimatePresence>
+
+            {canZoomHover && currentImg && !zoomed && (
+              <div
+                style={{
+                  position: 'absolute',
+                  bottom: 12,
+                  left: 14,
+                  background: 'rgba(15,23,42,0.06)',
+                  color: C.muted,
+                  padding: '4px 10px',
+                  borderRadius: 99,
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  pointerEvents: 'none',
+                }}
+              >
+                <Icon name="search" size={11} /> Hover to zoom
+              </div>
+            )}
 
             {/* Top Left Badges */}
             <div style={{ position: 'absolute', top: 14, left: 14, display: 'flex', gap: 6, zIndex: 4 }}>
@@ -266,16 +342,18 @@ export default function ProductDetail() {
               {imageList.map((imgUrl, idx) => {
                 const isActive = safeIdx === idx;
                 return (
-                  <button
+                  <motion.button
                     key={idx}
                     type="button"
-                    onClick={() => setActiveImgIdx(idx)}
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => selectImg(idx)}
                     style={{
+                      position: 'relative',
                       width: 60,
                       height: 60,
                       borderRadius: 10,
                       background: '#fff',
-                      border: `2px solid ${isActive ? C.primary : C.border}`,
+                      border: `1px solid ${C.border}`,
                       padding: 4,
                       display: 'flex',
                       alignItems: 'center',
@@ -283,8 +361,21 @@ export default function ProductDetail() {
                     }}
                     aria-label={`View photo ${idx + 1}`}
                   >
+                    {isActive && (
+                      <motion.span
+                        layoutId="pdp-thumb-ring"
+                        transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+                        style={{
+                          position: 'absolute',
+                          inset: -2,
+                          borderRadius: 11,
+                          border: `2.5px solid ${C.primary}`,
+                          pointerEvents: 'none',
+                        }}
+                      />
+                    )}
                     <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -388,24 +479,41 @@ export default function ProductDetail() {
                 <div>
                   <div style={{ fontSize: 12.5, fontWeight: 800, marginBottom: 8 }}>Select Finish Colour</div>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    {colors.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        aria-label={`Colour ${c}`}
-                        onClick={() => setColor(c)}
-                        style={{
-                          width: 38,
-                          height: 38,
-                          borderRadius: 99,
-                          background: c,
-                          border: `3px solid ${art === c ? C.primary : '#fff'}`,
-                          boxShadow: `0 0 0 1.5px ${C.border}`,
-                          transform: art === c ? 'scale(1.12)' : 'none',
-                          transition: 'transform .18s ease',
-                        }}
-                      />
-                    ))}
+                    {colors.map((c) => {
+                      const active = art === c;
+                      return (
+                        <motion.button
+                          key={c}
+                          type="button"
+                          whileTap={{ scale: 0.9 }}
+                          aria-label={`Colour ${c}`}
+                          onClick={() => setColor(c)}
+                          style={{
+                            position: 'relative',
+                            width: 38,
+                            height: 38,
+                            borderRadius: 99,
+                            background: c,
+                            border: '3px solid #fff',
+                            boxShadow: `0 0 0 1px ${C.border}`,
+                          }}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="pdp-color-ring"
+                              transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                              style={{
+                                position: 'absolute',
+                                inset: -5,
+                                borderRadius: 99,
+                                border: `2.5px solid ${C.primary}`,
+                                pointerEvents: 'none',
+                              }}
+                            />
+                          )}
+                        </motion.button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -453,7 +561,9 @@ export default function ProductDetail() {
                 >
                   <Icon name="minus" size={15} />
                 </button>
-                <span style={{ minWidth: 34, textAlign: 'center', fontWeight: 800, fontSize: 14 }}>{qty}</span>
+                <motion.span key={qty} initial={prefersReduced ? false : { scale: 0.78 }} animate={{ scale: 1 }} style={{ minWidth: 34, textAlign: 'center', fontWeight: 800, fontSize: 14 }}>
+                  {qty}
+                </motion.span>
                 <button
                   type="button"
                   className="tap"
@@ -464,7 +574,12 @@ export default function ProductDetail() {
                   <Icon name="plus" size={15} />
                 </button>
               </div>
-              <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>Subtotal: <b style={{ color: C.text }}>{money(p.price * qty)}</b></span>
+              <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>
+                Subtotal:{' '}
+                <motion.b key={p.price * qty} initial={prefersReduced ? false : { opacity: 0.5, y: -3 }} animate={{ opacity: 1, y: 0 }} style={{ color: C.text, display: 'inline-block' }}>
+                  {money(p.price * qty)}
+                </motion.b>
+              </span>
             </div>
           )}
 

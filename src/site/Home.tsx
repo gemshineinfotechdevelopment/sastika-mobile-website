@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { getUniqueProductBrands, TESTIMONIALS } from '../data';
 import { C, discount, money } from '../theme';
 import { useStore } from '../store';
 import { isSmartphone, isIPhone, isAccessory, isAppliance } from '../categoryUtils';
 import Icon, { type IconName } from '../components/Icon';
 import ProductArt from '../components/ProductArt';
-import { CountUp, FillBar, Marquee, Reveal, Typewriter, useCountdown } from '../components/anim';
+import { CountUp, FillBar, Marquee, ParallaxLayer, StaggerGrid, StaggerItem, Tilt3DCard, Typewriter, useCanTilt, useCountdown } from '../components/anim';
 import { Btn, Pill, ProductGridSkeleton, SectionHead, Stars } from './ui';
 import ProductCard from './ProductCard';
 import type { FlashDealConfig } from '../types';
@@ -136,13 +137,13 @@ export default function Home() {
           {productsLoading && phones.length === 0 ? (
             <ProductGridSkeleton count={5} />
           ) : phones.length > 0 ? (
-            <div className="product-cards-grid dense">
-              {phones.slice(0, 10).map((p, i) => (
-                <Reveal key={p.id} dir="up" delay={(i % 5) * 40} style={{ height: '100%', display: 'flex' }}>
+            <StaggerGrid className="product-cards-grid dense">
+              {phones.slice(0, 10).map((p) => (
+                <StaggerItem key={p.id} style={{ height: '100%', display: 'flex' }}>
                   <ProductCard p={p} />
-                </Reveal>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           ) : (
             <EmptySectionBanner
               icon="phone"
@@ -164,13 +165,13 @@ export default function Home() {
               action="All Deals"
               onAction={() => nav('/mobiles?deals=1')}
             />
-            <div className="mobile-carousel-strip dense">
+            <StaggerGrid className="mobile-carousel-strip dense">
               {topOffers.map((p) => (
-                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                <StaggerItem key={p.id} style={{ display: 'flex', height: '100%' }}>
                   <ProductCard p={p} />
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </section>
         )}
 
@@ -184,13 +185,13 @@ export default function Home() {
               action="Explore Store"
               onAction={() => nav('/mobiles')}
             />
-            <div className="mobile-carousel-strip dense">
+            <StaggerGrid className="mobile-carousel-strip dense">
               {bestSellers.map((p) => (
-                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                <StaggerItem key={p.id} style={{ display: 'flex', height: '100%' }}>
                   <ProductCard p={p} />
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </section>
         )}
 
@@ -204,13 +205,13 @@ export default function Home() {
               action="View New Arrivals"
               onAction={() => nav('/mobiles')}
             />
-            <div className="mobile-carousel-strip dense">
+            <StaggerGrid className="mobile-carousel-strip dense">
               {latestArrivals.map((p) => (
-                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                <StaggerItem key={p.id} style={{ display: 'flex', height: '100%' }}>
                   <ProductCard p={p} />
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </section>
         )}
 
@@ -310,13 +311,13 @@ export default function Home() {
             onAction={() => nav('/accessories')}
           />
           {gear.length > 0 ? (
-            <div className="mobile-carousel-strip dense">
+            <StaggerGrid className="mobile-carousel-strip dense">
               {gear.slice(0, 5).map((p) => (
-                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                <StaggerItem key={p.id} style={{ display: 'flex', height: '100%' }}>
                   <ProductCard p={p} />
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           ) : (
             <EmptySectionBanner
               icon="headphones"
@@ -338,13 +339,13 @@ export default function Home() {
               action="All Appliances"
               onAction={() => nav('/appliances')}
             />
-            <div className="mobile-carousel-strip dense">
+            <StaggerGrid className="mobile-carousel-strip dense">
               {appliances.slice(0, 5).map((p) => (
-                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                <StaggerItem key={p.id} style={{ display: 'flex', height: '100%' }}>
                   <ProductCard p={p} />
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </section>
         )}
 
@@ -374,13 +375,13 @@ export default function Home() {
                 Clear History
               </button>
             </div>
-            <div className="mobile-carousel-strip dense">
+            <StaggerGrid className="mobile-carousel-strip dense">
               {recentProducts.map((p) => (
-                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                <StaggerItem key={p.id} style={{ display: 'flex', height: '100%' }}>
                   <ProductCard p={p} compact />
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </section>
         )}
 
@@ -470,19 +471,81 @@ function HeroCarousel({
   }, [slides.length]);
 
   const current = slides[slide];
+  const prefersReduced = useReducedMotion();
+  const canTilt = useCanTilt();
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const heroRx = useSpring(my, { stiffness: 180, damping: 22 });
+  const heroRy = useSpring(mx, { stiffness: 180, damping: 22 });
+
+  const ambientParticles = [
+    { top: '16%', left: '12%', size: 5, dur: 6, delay: 0 },
+    { top: '72%', left: '18%', size: 4, dur: 7.5, delay: 1.2 },
+    { top: '22%', left: '54%', size: 6, dur: 8, delay: 0.6 },
+    { top: '66%', left: '62%', size: 4, dur: 6.8, delay: 2 },
+    { top: '28%', left: '88%', size: 5, dur: 7.2, delay: 0.9 },
+    { top: '78%', left: '84%', size: 4, dur: 6.4, delay: 1.6 },
+  ];
 
   return (
     <section
       className="hero-wrapper"
+      onMouseMove={(e) => {
+        if (!canTilt) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        mx.set(((e.clientX - rect.left) / rect.width - 0.5) * 14);
+        my.set(-((e.clientY - rect.top) / rect.height - 0.5) * 10);
+      }}
+      onMouseLeave={() => {
+        mx.set(0);
+        my.set(0);
+      }}
       style={{
         position: 'relative',
         overflow: 'hidden',
         color: '#fff',
         background: current.bg,
-        boxShadow: '0 10px 30px rgba(6,51,46,0.18)',
-        transition: 'background .4s ease',
+        boxShadow: '0 14px 36px rgba(6,51,46,0.2)',
+        transition: 'background .5s ease',
       }}
     >
+      {/* Dynamic Ambient Lighting & Subtle Particles */}
+      {!prefersReduced && (
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+          <motion.div
+            animate={{ scale: [1, 1.1, 1], opacity: [0.35, 0.55, 0.35] }}
+            transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+            style={{
+              position: 'absolute',
+              right: '-6%',
+              top: '-18%',
+              width: 420,
+              height: 420,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(246,196,69,0.22) 0%, transparent 70%)',
+              filter: 'blur(26px)',
+            }}
+          />
+          {ambientParticles.map((pt, idx) => (
+            <motion.span
+              key={idx}
+              animate={{ y: [-8, 8, -8], opacity: [0.22, 0.65, 0.22] }}
+              transition={{ duration: pt.dur, delay: pt.delay, repeat: Infinity, ease: 'easeInOut' }}
+              style={{
+                position: 'absolute',
+                top: pt.top,
+                left: pt.left,
+                width: pt.size,
+                height: pt.size,
+                borderRadius: '50%',
+                background: idx % 2 === 0 ? C.accent : '#ffffff',
+                boxShadow: idx % 2 === 0 ? `0 0 10px ${C.accent}` : '0 0 8px rgba(255,255,255,0.5)',
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       <div
         className="croma-container"
         style={{
@@ -495,141 +558,238 @@ function HeroCarousel({
           zIndex: 2,
         }}
       >
-        {/* Left Copy */}
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '4px 11px',
-              borderRadius: 99,
-              background: 'rgba(246,196,69,0.16)',
-              border: '1px solid rgba(246,196,69,0.35)',
-              color: C.accent,
-              fontSize: 10.5,
-              fontWeight: 800,
-              letterSpacing: 1,
-              marginBottom: 12,
-            }}
+        {/* Left Copy with Staggered Entrance */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={current.id}
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
+            transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+            style={{ minWidth: 0 }}
           >
-            <span>⚡</span>
-            <span>{current.eyebrow}</span>
-          </div>
-
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 'clamp(24px, 3.6vw, 44px)',
-              lineHeight: 1.14,
-              fontWeight: 900,
-              letterSpacing: -0.7,
-              color: '#fff',
-            }}
-          >
-            {current.headlinePrefix}
-            {current.typeWords.length > 0 && (
-              <>
-                <br />
-                <span style={{ color: C.accent }}>
-                  <Typewriter words={current.typeWords} />
-                </span>
-              </>
-            )}
-            <br />
-            <span style={{ color: current.typeWords.length > 0 ? '#fff' : C.accent }}>{current.headlineSuffix}</span>
-          </h1>
-
-          <p
-            style={{
-              margin: '12px 0 20px',
-              fontSize: 'clamp(12.5px, 1.4vw, 14.5px)',
-              color: 'rgba(255,255,255,0.85)',
-              lineHeight: 1.55,
-              maxWidth: 540,
-            }}
-          >
-            {current.desc}
-          </p>
-
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="tap"
-              onClick={current.primaryAction}
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.04 }}
               style={{
-                minHeight: 44,
-                padding: '11px 22px',
-                borderRadius: 10,
-                background: C.accent,
-                color: C.primaryDark,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '4px 11px',
+                borderRadius: 99,
+                background: 'rgba(246,196,69,0.16)',
+                border: '1px solid rgba(246,196,69,0.35)',
+                color: C.accent,
+                fontSize: 10.5,
+                fontWeight: 800,
+                letterSpacing: 1,
+                marginBottom: 12,
+              }}
+            >
+              <span>⚡</span>
+              <span>{current.eyebrow}</span>
+            </motion.div>
+
+            <motion.h1
+              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                margin: 0,
+                fontSize: 'clamp(24px, 3.6vw, 44px)',
+                lineHeight: 1.14,
                 fontWeight: 900,
-                fontSize: 13.5,
-                boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
-              }}
-            >
-              {current.primaryLabel}
-            </button>
-            <button
-              type="button"
-              className="tap"
-              onClick={current.secondaryAction}
-              style={{
-                minHeight: 44,
-                padding: '11px 20px',
-                borderRadius: 10,
-                background: 'rgba(255,255,255,0.12)',
+                letterSpacing: -0.7,
                 color: '#fff',
-                fontWeight: 700,
-                fontSize: 13.5,
-                border: '1px solid rgba(255,255,255,0.3)',
               }}
             >
-              {current.secondaryLabel}
-            </button>
-          </div>
+              {current.headlinePrefix}
+              {current.typeWords.length > 0 && (
+                <>
+                  <br />
+                  <span style={{ color: C.accent }}>
+                    <Typewriter words={current.typeWords} />
+                  </span>
+                </>
+              )}
+              <br />
+              <span style={{ color: current.typeWords.length > 0 ? '#fff' : C.accent }}>{current.headlineSuffix}</span>
+            </motion.h1>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 16, fontSize: 11.5, color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>
-            <span>✓ GSTIN Tax Invoice</span>
-            <span>✓ Same-Day Sivakasi Pickup</span>
-            <span>✓ Free Data Migration</span>
-          </div>
-        </div>
+            <motion.p
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.14 }}
+              style={{
+                margin: '12px 0 20px',
+                fontSize: 'clamp(12.5px, 1.4vw, 14.5px)',
+                color: 'rgba(255,255,255,0.85)',
+                lineHeight: 1.55,
+                maxWidth: 540,
+              }}
+            >
+              {current.desc}
+            </motion.p>
 
-        {/* Right Showcase Image */}
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38, delay: 0.2 }}
+              style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+            >
+              <motion.button
+                type="button"
+                whileHover={prefersReduced ? undefined : { y: -2, boxShadow: '0 10px 22px rgba(0,0,0,0.28)' }}
+                whileTap={{ scale: 0.97 }}
+                onClick={current.primaryAction}
+                style={{
+                  minHeight: 44,
+                  padding: '11px 22px',
+                  borderRadius: 10,
+                  background: C.accent,
+                  color: C.primaryDark,
+                  fontWeight: 900,
+                  fontSize: 13.5,
+                  boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
+                }}
+              >
+                {current.primaryLabel}
+              </motion.button>
+              <motion.button
+                type="button"
+                whileHover={prefersReduced ? undefined : { y: -2, backgroundColor: 'rgba(255,255,255,0.2)' }}
+                whileTap={{ scale: 0.97 }}
+                onClick={current.secondaryAction}
+                style={{
+                  minHeight: 44,
+                  padding: '11px 20px',
+                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.12)',
+                  color: '#fff',
+                  fontWeight: 700,
+                  fontSize: 13.5,
+                  border: '1px solid rgba(255,255,255,0.3)',
+                }}
+              >
+                {current.secondaryLabel}
+              </motion.button>
+            </motion.div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 16, fontSize: 11.5, color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>
+              <span>✓ GSTIN Tax Invoice</span>
+              <span>✓ Same-Day Sivakasi Pickup</span>
+              <span>✓ Free Data Migration</span>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Right Cinematic 3D Floating Smartphone Stage */}
         <div
           onClick={() => current.productId && nav(`/product/${current.productId}`)}
           style={{
             display: 'flex',
+            flexDirection: 'column',
             justifyContent: 'center',
             alignItems: 'center',
             cursor: current.productId ? 'pointer' : 'default',
+            perspective: 1200,
           }}
         >
-          <div
+          <motion.div
             style={{
+              rotateX: canTilt ? heroRx : 0,
+              rotateY: canTilt ? heroRy : 0,
+              transformStyle: 'preserve-3d',
               width: '100%',
               maxWidth: 380,
-              height: 'clamp(190px, 24vw, 290px)',
+              height: 'clamp(200px, 25vw, 300px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'radial-gradient(circle, rgba(255,255,255,0.14) 0%, transparent 72%)',
-              borderRadius: 20,
-              padding: 12,
+              position: 'relative',
             }}
           >
-            <img
-              src={current.img}
-              alt={current.headlinePrefix}
+            {/* Dynamic Spotlight Backdrop */}
+            <div
+              aria-hidden="true"
               style={{
-                maxWidth: '100%',
-                maxHeight: '100%',
-                objectFit: 'contain',
-                filter: 'drop-shadow(0 18px 32px rgba(0,0,0,0.45))',
+                position: 'absolute',
+                width: '78%',
+                height: '78%',
+                borderRadius: '50%',
+                background: 'radial-gradient(circle, rgba(246,196,69,0.2) 0%, rgba(255,255,255,0.08) 45%, transparent 72%)',
+                filter: 'blur(12px)',
+                pointerEvents: 'none',
               }}
             />
-          </div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.id}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.9, rotateY: -12 }}
+                animate={
+                  prefersReduced
+                    ? { opacity: 1, scale: 1 }
+                    : {
+                        opacity: 1,
+                        scale: 1,
+                        y: [-7, 7, -7],
+                        rotateY: [-8, 8, -8],
+                        rotateX: [3, -2, 3],
+                      }
+                }
+                exit={prefersReduced ? undefined : { opacity: 0, scale: 0.92 }}
+                transition={
+                  prefersReduced
+                    ? { duration: 0.2 }
+                    : {
+                        opacity: { duration: 0.38 },
+                        scale: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
+                        y: { duration: 5.4, repeat: Infinity, ease: 'easeInOut' },
+                        rotateY: { duration: 9, repeat: Infinity, ease: 'easeInOut' },
+                        rotateX: { duration: 7.5, repeat: Infinity, ease: 'easeInOut' },
+                      }
+                }
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transformStyle: 'preserve-3d',
+                  willChange: 'transform',
+                  padding: 12,
+                }}
+              >
+                <img
+                  src={current.img}
+                  alt={current.headlinePrefix}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '100%',
+                    objectFit: 'contain',
+                    filter: 'drop-shadow(0 24px 36px rgba(0,0,0,0.48))',
+                  }}
+                />
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
+
+          {/* Realistic Soft Depth Shadow Below Floating Phone */}
+          {!prefersReduced && (
+            <motion.div
+              aria-hidden="true"
+              animate={{ scale: [0.9, 1.05, 0.9], opacity: [0.35, 0.52, 0.35] }}
+              transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
+              style={{
+                width: 170,
+                height: 16,
+                borderRadius: '50%',
+                background: 'radial-gradient(ellipse, rgba(0,0,0,0.48) 0%, transparent 72%)',
+                marginTop: -6,
+              }}
+            />
+          )}
         </div>
       </div>
 
@@ -717,49 +877,59 @@ function CategoriesSection({ counts }: { counts: { phones: number; gear: number;
   return (
     <section style={{ padding: '12px 0 0' }}>
       <SectionHead badge="SHOP BY DEPARTMENT" title="Shop by Categories" sub="Explore genuine smartphones, accessories, home electronics & repair services" />
-      <div className="categories-grid">
+      <StaggerGrid className="categories-grid">
         {cats.map((c) => (
-          <div
-            key={c.title}
-            className="lift tap category-box-card"
-            onClick={() => nav(c.to)}
-            style={{
-              background: '#fff',
-              borderRadius: 14,
-              border: `1px solid ${C.border}`,
-              padding: '16px 12px',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-            }}
-          >
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                background: c.tintBg,
-                color: C.primary,
-                display: 'grid',
-                placeItems: 'center',
-                marginBottom: 10,
-              }}
-            >
-              <Icon name={c.icon} size={22} />
-            </div>
-            <div style={{ fontWeight: 800, fontSize: 13.5, color: C.text }}>{c.title}</div>
-            <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>{c.sub}</div>
-            {c.count !== undefined && c.count > 0 && (
-              <span style={{ marginTop: 6, fontSize: 10, fontWeight: 800, color: C.primary, background: C.tint2, padding: '2px 8px', borderRadius: 99 }}>
-                {c.count} items
-              </span>
-            )}
-          </div>
+          <StaggerItem key={c.title} style={{ display: 'flex', height: '100%' }}>
+            <Tilt3DCard maxTilt={5} style={{ width: '100%', height: '100%' }}>
+              <motion.div
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.97 }}
+                className="category-box-card"
+                onClick={() => nav(c.to)}
+                style={{
+                  background: '#fff',
+                  borderRadius: 14,
+                  border: `1px solid ${C.border}`,
+                  padding: '16px 12px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textAlign: 'center',
+                  width: '100%',
+                  height: '100%',
+                  boxShadow: '0 2px 10px rgba(11,74,67,0.04)',
+                }}
+              >
+                <motion.div
+                  whileHover={{ scale: 1.1 }}
+                  transition={{ duration: 0.22 }}
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 12,
+                    background: c.tintBg,
+                    color: C.primary,
+                    display: 'grid',
+                    placeItems: 'center',
+                    marginBottom: 10,
+                  }}
+                >
+                  <Icon name={c.icon} size={22} />
+                </motion.div>
+                <div style={{ fontWeight: 800, fontSize: 13.5, color: C.text }}>{c.title}</div>
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>{c.sub}</div>
+                {c.count !== undefined && c.count > 0 && (
+                  <span style={{ marginTop: 6, fontSize: 10, fontWeight: 800, color: C.primary, background: C.tint2, padding: '2px 8px', borderRadius: 99 }}>
+                    {c.count} items
+                  </span>
+                )}
+              </motion.div>
+            </Tilt3DCard>
+          </StaggerItem>
         ))}
-      </div>
+      </StaggerGrid>
     </section>
   );
 }
@@ -1025,9 +1195,11 @@ function Spotlight({ onBuy }: { onBuy: (id: string) => void }) {
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          <div style={{ filter: 'drop-shadow(0 18px 28px rgba(0,0,0,.4))' }}>
-            <ProductArt category={p.category} color={p.color} size={230} image={p.image} alt={p.name} />
-          </div>
+          <ParallaxLayer offset={18}>
+            <div style={{ filter: 'drop-shadow(0 18px 28px rgba(0,0,0,.4))' }}>
+              <ProductArt category={p.category} color={p.color} size={230} image={p.image} alt={p.name} />
+            </div>
+          </ParallaxLayer>
         </div>
       </div>
     </section>

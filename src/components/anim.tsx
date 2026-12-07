@@ -1,7 +1,28 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+
+/** Detects desktop fine pointer for mouse-follow 3D tilt without running on touch screens. */
+export function useCanTilt(): boolean {
+  const prefersReduced = useReducedMotion();
+  const [canTilt, setCanTilt] = useState(false);
+
+  useEffect(() => {
+    if (prefersReduced || typeof window === 'undefined' || !window.matchMedia) {
+      setCanTilt(false);
+      return;
+    }
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)');
+    const update = () => setCanTilt(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, [prefersReduced]);
+
+  return canTilt;
+}
 
 /** Returns [ref, seen] — flips to true once the element scrolls into view. */
-export function useInView<T extends HTMLElement>(threshold = 0.15): [React.RefObject<T>, boolean] {
+export function useInView<T extends HTMLElement>(threshold = 0.12): [React.RefObject<T>, boolean] {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -28,38 +49,207 @@ export function useInView<T extends HTMLElement>(threshold = 0.15): [React.RefOb
 
 type Dir = 'up' | 'left' | 'right' | 'zoom' | 'fade';
 
-const FROM: Record<Dir, string> = {
-  up: 'translateY(28px)',
-  left: 'translateX(-34px)',
-  right: 'translateX(34px)',
-  zoom: 'scale(.88)',
-  fade: 'none',
+const INITIAL_OFFSET: Record<Dir, { opacity: number; x?: number; y?: number; scale?: number }> = {
+  up: { opacity: 0, y: 20 },
+  left: { opacity: 0, x: -24 },
+  right: { opacity: 0, x: 24 },
+  zoom: { opacity: 0, scale: 0.94 },
+  fade: { opacity: 0 },
 };
 
-/** Scroll-triggered reveal wrapper. */
+/** GPU-accelerated Framer Motion scroll-triggered reveal wrapper. */
 export function Reveal({
   children,
   delay = 0,
   dir = 'up',
   style,
+  className,
 }: {
   children: ReactNode;
   delay?: number;
   dir?: Dir;
   style?: CSSProperties;
+  className?: string;
 }) {
-  const [ref, seen] = useInView<HTMLDivElement>();
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    );
+  }
   return (
-    <div
-      ref={ref}
+    <motion.div
+      className={className}
+      initial={INITIAL_OFFSET[dir]}
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{
+        duration: 0.48,
+        delay: delay / 1000,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      style={{ willChange: 'transform, opacity', ...style }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Staggered grid container & item for desktop & mobile scroll reveals. */
+export function StaggerGrid({
+  children,
+  className,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <motion.div
+      className={className}
+      initial="hidden"
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.06 }}
+      variants={{
+        hidden: {},
+        visible: {
+          transition: {
+            staggerChildren: 0.045,
+          },
+        },
+      }}
+      style={style}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerItem({
+  children,
+  style,
+  className,
+}: {
+  children: ReactNode;
+  style?: CSSProperties;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    );
+  }
+  return (
+    <motion.div
+      className={className}
+      variants={{
+        hidden: { opacity: 0, y: 16 },
+        visible: {
+          opacity: 1,
+          y: 0,
+          transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
+        },
+      }}
+      style={{ willChange: 'transform, opacity', ...style }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** Smooth desktop-only 3D mouse-follow tilt card; gracefully inert on touch & reduced motion. */
+export function Tilt3DCard({
+  children,
+  maxTilt = 5.5,
+  style,
+  className = '',
+}: {
+  children: ReactNode;
+  maxTilt?: number;
+  style?: CSSProperties;
+  className?: string;
+}) {
+  const canTilt = useCanTilt();
+  const rx = useMotionValue(0);
+  const ry = useMotionValue(0);
+  const sRx = useSpring(rx, { stiffness: 260, damping: 24, mass: 0.5 });
+  const sRy = useSpring(ry, { stiffness: 260, damping: 24, mass: 0.5 });
+
+  if (!canTilt) {
+    return (
+      <div className={className} style={style}>
+        {children}
+      </div>
+    );
+  }
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    rx.set(-py * maxTilt * 2);
+    ry.set(px * maxTilt * 2);
+  };
+
+  const handleLeave = () => {
+    rx.set(0);
+    ry.set(0);
+  };
+
+  return (
+    <motion.div
+      className={className}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
       style={{
-        opacity: seen ? 1 : 0,
-        transform: seen ? 'none' : FROM[dir],
-        transition: `opacity .7s ease ${delay}ms, transform .7s cubic-bezier(.2,.8,.2,1) ${delay}ms`,
+        perspective: 900,
+        rotateX: sRx,
+        rotateY: sRy,
+        transformStyle: 'preserve-3d',
+        willChange: 'transform',
         ...style,
       }}
     >
       {children}
+    </motion.div>
+  );
+}
+
+/** Scroll-linked subtle parallax wrapper for promotional sections. */
+export function ParallaxLayer({
+  children,
+  offset = 24,
+  style,
+}: {
+  children: ReactNode;
+  offset?: number;
+  style?: CSSProperties;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start end', 'end start'],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], prefersReduced ? [0, 0] : [offset, -offset]);
+
+  return (
+    <div ref={ref} style={{ position: 'relative', ...style }}>
+      <motion.div style={{ y, willChange: 'transform' }}>{children}</motion.div>
     </div>
   );
 }
@@ -67,7 +257,7 @@ export function Reveal({
 /** Counts up to a number when scrolled into view. */
 export function CountUp({
   to,
-  duration = 1600,
+  duration = 1400,
   prefix = '',
   suffix = '',
   decimals = 0,
@@ -80,11 +270,17 @@ export function CountUp({
   decimals?: number;
   start?: boolean;
 }) {
-  const [ref, seen] = useInView<HTMLSpanElement>(0.3);
+  const [ref, seen] = useInView<HTMLSpanElement>(0.25);
+  const prefersReduced = useReducedMotion();
   const [val, setVal] = useState(0);
   const go = start ?? seen;
+
   useEffect(() => {
     if (!go) return;
+    if (prefersReduced) {
+      setVal(to);
+      return;
+    }
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
@@ -95,7 +291,8 @@ export function CountUp({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [go, to, duration]);
+  }, [go, to, duration, prefersReduced]);
+
   const shown = decimals ? val.toFixed(decimals) : Math.round(val).toLocaleString('en-IN');
   return (
     <span ref={ref}>
@@ -108,10 +305,16 @@ export function CountUp({
 
 /** Cycles through words with a typing / deleting effect. */
 export function Typewriter({ words, speed = 90, pause = 1400 }: { words: string[]; speed?: number; pause?: number }) {
+  const prefersReduced = useReducedMotion();
   const [i, setI] = useState(0);
   const [text, setText] = useState('');
   const [del, setDel] = useState(false);
+
   useEffect(() => {
+    if (prefersReduced) {
+      setText(words[0] || '');
+      return;
+    }
     const word = words[i % words.length];
     let t: number;
     if (!del && text === word) t = window.setTimeout(() => setDel(true), pause);
@@ -125,11 +328,12 @@ export function Typewriter({ words, speed = 90, pause = 1400 }: { words: string[
       );
     }
     return () => window.clearTimeout(t);
-  }, [text, del, i, words, speed, pause]);
+  }, [text, del, i, words, speed, pause, prefersReduced]);
+
   return (
     <span>
       {text}
-      <span style={{ animation: 'blink 1s steps(1) infinite', marginLeft: 2 }}>|</span>
+      {!prefersReduced && <span style={{ animation: 'blink 1s steps(1) infinite', marginLeft: 2 }}>|</span>}
     </span>
   );
 }
@@ -262,7 +466,7 @@ export function FillBar({ pct, color, bg, height = 8 }: { pct: number; color: st
           width: seen ? `${pct}%` : '0%',
           background: color,
           borderRadius: 99,
-          transition: 'width 1.2s cubic-bezier(.2,.8,.2,1) .2s',
+          transition: 'width 1.1s cubic-bezier(.22,1,.36,1) .15s',
         }}
       />
     </div>
