@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { getUniqueProductBrands, TESTIMONIALS } from '../data';
 import { C, discount, money } from '../theme';
 import { useStore } from '../store';
@@ -11,7 +11,7 @@ import { CountUp, FillBar, Marquee, ParallaxLayer, StaggerGrid, StaggerItem, Til
 import { Btn, Pill, ProductGridSkeleton, SectionHead, Stars } from './ui';
 import ProductCard from './ProductCard';
 import type { FlashDealConfig } from '../types';
-import smartLivingBannerImg from '../assets/Smart Living in Emerald and Gold.png';
+import smartLivingBannerImg from '../assets/smart-living-banner.png';
 
 export default function Home() {
   const nav = useNavigate();
@@ -342,10 +342,8 @@ export default function Home() {
 /* -------------------------------- HERO BANNER -------------------------------- */
 
 function HeroBannerSection({ onExplore }: { onExplore: () => void }) {
-  const prefersReduced = useReducedMotion();
-
   return (
-    <motion.section
+    <section
       className="hero-wrapper"
       aria-label="Upgrade Your Smart Life promotional banner"
       role="link"
@@ -357,9 +355,6 @@ function HeroBannerSection({ onExplore }: { onExplore: () => void }) {
           onExplore();
         }
       }}
-      initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       style={{
         position: 'relative',
         overflow: 'hidden',
@@ -371,13 +366,15 @@ function HeroBannerSection({ onExplore }: { onExplore: () => void }) {
       <img
         src={smartLivingBannerImg}
         alt="Upgrade Your Smart Life - Smarter, Faster, Better smartphones and home appliances at Sastikaa Mobiles"
+        loading="eager"
+        decoding="sync"
         style={{
           width: '100%',
           height: 'auto',
           display: 'block',
         }}
       />
-    </motion.section>
+    </section>
   );
 }
 
