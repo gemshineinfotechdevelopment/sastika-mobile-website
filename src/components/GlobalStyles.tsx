@@ -158,10 +158,10 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
   .hero-stage-copy { order: 2 !important; width: 100% !important; text-align: center !important; align-items: center !important; }
   .trust-strip-grid { display: grid !important; grid-template-columns: 1fr !important; gap: 8px !important; }
   .stats-band-box { grid-template-columns: repeat(2, 1fr) !important; gap: 14px 10px !important; padding: 18px 14px !important; border-radius: 16px !important; margin-top: 22px !important; }
-  .categories-grid { display: flex !important; gap: 10px !important; overflow-x: auto !important; scroll-snap-type: x mandatory !important; padding: 2px 2px 8px !important; scrollbar-width: none !important; }
-  .categories-grid::-webkit-scrollbar { display: none !important; }
-  .categories-grid > * { flex: 0 0 132px !important; scroll-snap-align: start !important; display: flex !important; }
-  .categories-grid .category-box-card { width: 100% !important; min-height: 126px !important; box-sizing: border-box !important; }
+  .categories-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; align-items: stretch !important; overflow: visible !important; }
+  .categories-grid > * { height: 100% !important; width: 100% !important; min-width: 0 !important; display: flex !important; }
+  .categories-grid .category-box-card { width: 100% !important; height: 100% !important; min-height: 136px !important; padding: 14px 10px !important; box-sizing: border-box !important; }
+  .categories-grid .category-icon-box { width: 44px !important; height: 44px !important; margin-bottom: 8px !important; }
   .mobile-carousel-strip { display: flex !important; gap: 12px !important; overflow-x: auto !important; scroll-snap-type: x mandatory !important; padding: 2px 2px 8px !important; scrollbar-width: none !important; }
   .mobile-carousel-strip::-webkit-scrollbar { display: none !important; }
   .mobile-carousel-strip > * { flex: 0 0 185px !important; scroll-snap-align: start !important; display: flex !important; }
@@ -190,6 +190,7 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
 }
 
 @media (max-width: 767px) {
+  .categories-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   .product-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   .mobile-carousel-strip > * { flex: 0 0 172px !important; }
 }

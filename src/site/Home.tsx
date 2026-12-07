@@ -1037,14 +1037,16 @@ function CategoriesSection({ counts }: { counts: { phones: number; gear: number;
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  justifyContent: 'flex-start',
                   textAlign: 'center',
                   width: '100%',
                   height: '100%',
+                  boxSizing: 'border-box',
                   boxShadow: '0 2px 10px rgba(11,74,67,0.04)',
                 }}
               >
                 <motion.div
+                  className="category-icon-box"
                   whileHover={{ scale: 1.1 }}
                   transition={{ duration: 0.22 }}
                   style={{
@@ -1055,18 +1057,19 @@ function CategoriesSection({ counts }: { counts: { phones: number; gear: number;
                     color: C.primary,
                     display: 'grid',
                     placeItems: 'center',
+                    flexShrink: 0,
                     marginBottom: 10,
                   }}
                 >
                   <Icon name={c.icon} size={22} />
                 </motion.div>
-                <div style={{ fontWeight: 800, fontSize: 13.5, color: C.text }}>{c.title}</div>
-                <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>{c.sub}</div>
-                {c.count !== undefined && c.count > 0 && (
-                  <span style={{ marginTop: 6, fontSize: 10, fontWeight: 800, color: C.primary, background: C.tint2, padding: '2px 8px', borderRadius: 99 }}>
-                    {c.count} items
+                <div style={{ fontWeight: 800, fontSize: 13.5, color: C.text, lineHeight: 1.25 }}>{c.title}</div>
+                <div style={{ fontSize: 11, color: C.muted, marginTop: 3, lineHeight: 1.3 }}>{c.sub}</div>
+                <div style={{ marginTop: 'auto', paddingTop: 8 }}>
+                  <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 800, color: C.primary, background: C.tint2, padding: '3px 9px', borderRadius: 99 }}>
+                    {c.count !== undefined && c.count > 0 ? `${c.count} items` : 'Explore →'}
                   </span>
-                )}
+                </div>
               </motion.div>
             </Tilt3DCard>
           </StaggerItem>
