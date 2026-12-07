@@ -94,7 +94,7 @@ export default function Home() {
             boxShadow: '0 3px 14px rgba(11,74,67,0.14)',
           }}
         >
-          <Marquee speed={32} repeat={4} pauseOnHover={false}>
+          <Marquee speed={110} repeat={4} pauseOnHover={true}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 12.5, fontWeight: 700, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>
               <span>⚡ FESTIVAL OFFERS LIVE</span>
               <span style={{ color: C.accent }}>•</span>
@@ -273,7 +273,7 @@ export default function Home() {
                 );
               })}
             </div>
-            <Marquee speed={30} repeat={2} pauseOnHover={false}>
+            <Marquee speed={75} repeat={2} pauseOnHover={true}>
               {marqueeBrands.map((b, idx) => (
                 <div
                   key={`${b}-${idx}`}
