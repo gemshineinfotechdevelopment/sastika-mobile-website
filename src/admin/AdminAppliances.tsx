@@ -28,7 +28,7 @@ type ApplianceDraft = {
   description: string;
   specs: string;
   reorderAt: string;
-  warrantyDays: string;
+  warrantyMonths: string;
   returnDays: string;
 };
 
@@ -50,7 +50,7 @@ const getFreshDraft = (): ApplianceDraft => ({
   description: '',
   specs: 'Doorstep Free Express Delivery in Sivakasi\n100% Brand Manufacturer Warranty\nEnergy Efficient Inverter Technology',
   reorderAt: '2',
-  warrantyDays: '',
+  warrantyMonths: '',
   returnDays: '',
 });
 
@@ -430,7 +430,7 @@ export default function AdminAppliances() {
               price: appPrice,
               mrp: Number(draft.mrp) || appPrice,
               emi: finalEmi,
-              warrantyDays: draft.warrantyDays.trim() !== '' && Number(draft.warrantyDays) > 0 ? Math.floor(Number(draft.warrantyDays)) : 0,
+              warrantyMonths: draft.warrantyMonths.trim() !== '' && Number(draft.warrantyMonths) > 0 ? Math.floor(Number(draft.warrantyMonths)) : 0,
               returnDays: draft.returnDays.trim() !== '' && Number(draft.returnDays) > 0 ? Math.floor(Number(draft.returnDays)) : 0,
               stock: Number(draft.stock) || 0,
               reorderAt: Number(draft.reorderAt) || 2,
@@ -474,7 +474,7 @@ export default function AdminAppliances() {
             description: editing.description || '',
             specs: (editing.specs || []).join('\n'),
             reorderAt: String(editing.reorderAt ?? 2),
-            warrantyDays: editing.warrantyDays && Number(editing.warrantyDays) > 0 ? String(editing.warrantyDays) : '',
+            warrantyMonths: editing.warrantyMonths && Number(editing.warrantyMonths) > 0 ? String(editing.warrantyMonths) : '',
             returnDays: editing.returnDays && Number(editing.returnDays) > 0 ? String(editing.returnDays) : '',
           }}
           submitLabel="Save Changes"
@@ -492,7 +492,7 @@ export default function AdminAppliances() {
               price: editAppPrice,
               mrp: Number(draft.mrp) || editAppPrice,
               emi: editFinalEmi,
-              warrantyDays: draft.warrantyDays.trim() !== '' && Number(draft.warrantyDays) > 0 ? Math.floor(Number(draft.warrantyDays)) : 0,
+              warrantyMonths: draft.warrantyMonths.trim() !== '' && Number(draft.warrantyMonths) > 0 ? Math.floor(Number(draft.warrantyMonths)) : 0,
               returnDays: draft.returnDays.trim() !== '' && Number(draft.returnDays) > 0 ? Math.floor(Number(draft.returnDays)) : 0,
               stock: Number(draft.stock) || 0,
               reorderAt: Number(draft.reorderAt) || 2,
@@ -1134,23 +1134,23 @@ function ApplianceFormModal({
           </div>
         </FieldRow>
 
-        <FieldRow label="WARRANTY (IN DAYS)">
+        <FieldRow label="WARRANTY (IN MONTHS)">
           <div style={{ position: 'relative' }}>
             <input
-              style={{ ...field, paddingRight: 52, fontWeight: 700 }}
+              style={{ ...field, paddingRight: 64, fontWeight: 700 }}
               type="number"
               min={0}
-              value={d.warrantyDays}
-              onChange={(e) => set('warrantyDays', e.target.value)}
+              value={d.warrantyMonths}
+              onChange={(e) => set('warrantyMonths', e.target.value)}
               placeholder=""
             />
             <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.muted, fontWeight: 700 }}>
-              days
+              months
             </span>
           </div>
-          <div style={{ fontSize: 11, color: Number(d.warrantyDays) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.warrantyDays) > 0 ? 600 : 400 }}>
-            {Number(d.warrantyDays) > 0
-              ? `✓ Storefront will show: ${Math.floor(Number(d.warrantyDays))}-Day Warranty`
+          <div style={{ fontSize: 11, color: Number(d.warrantyMonths) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.warrantyMonths) > 0 ? 600 : 400 }}>
+            {Number(d.warrantyMonths) > 0
+              ? `✓ Storefront will show: ${Math.floor(Number(d.warrantyMonths))}-Month Warranty`
               : 'Leave empty if no warranty (hidden on storefront)'}
           </div>
         </FieldRow>

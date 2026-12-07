@@ -117,9 +117,9 @@ export const createProduct = async (req, res) => {
       rating: Number(body.rating) || 4.5,
       reviews: Number(body.reviews) || 0,
       emi: body.emi !== undefined && body.emi !== null ? Number(body.emi) : undefined,
-      warrantyDays:
-        body.warrantyDays !== undefined && body.warrantyDays !== null && body.warrantyDays !== ''
-          ? Math.max(0, Number(body.warrantyDays) || 0)
+      warrantyMonths:
+        body.warrantyMonths !== undefined && body.warrantyMonths !== null && body.warrantyMonths !== ''
+          ? Math.max(0, Number(body.warrantyMonths) || 0)
           : 0,
       returnDays:
         body.returnDays !== undefined && body.returnDays !== null && body.returnDays !== ''
@@ -143,8 +143,8 @@ export const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
     const patch = { ...req.body };
-    if ('warrantyDays' in patch) {
-      patch.warrantyDays = patch.warrantyDays !== null && patch.warrantyDays !== '' ? Math.max(0, Number(patch.warrantyDays) || 0) : 0;
+    if ('warrantyMonths' in patch) {
+      patch.warrantyMonths = patch.warrantyMonths !== null && patch.warrantyMonths !== '' ? Math.max(0, Number(patch.warrantyMonths) || 0) : 0;
     }
     if ('returnDays' in patch) {
       patch.returnDays = patch.returnDays !== null && patch.returnDays !== '' ? Math.max(0, Number(patch.returnDays) || 0) : 0;

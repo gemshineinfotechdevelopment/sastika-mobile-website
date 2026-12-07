@@ -73,7 +73,7 @@ type Draft = {
   specs: string;
   image: string;
   reorderAt: string;
-  warrantyDays: string;
+  warrantyMonths: string;
   returnDays: string;
 };
 
@@ -95,7 +95,7 @@ const getFreshDraft = (): Draft => ({
   specs: '',
   image: '',
   reorderAt: '2',
-  warrantyDays: '',
+  warrantyMonths: '',
   returnDays: '',
 });
 
@@ -327,7 +327,7 @@ export default function AdminProducts() {
             specs: editing.specs.join('\n'),
             image: editing.image || '',
             reorderAt: String(editing.reorderAt ?? 2),
-            warrantyDays: editing.warrantyDays && Number(editing.warrantyDays) > 0 ? String(editing.warrantyDays) : '',
+            warrantyMonths: editing.warrantyMonths && Number(editing.warrantyMonths) > 0 ? String(editing.warrantyMonths) : '',
             returnDays: editing.returnDays && Number(editing.returnDays) > 0 ? String(editing.returnDays) : '',
           }}
           submitLabel="Save Changes"
@@ -388,7 +388,7 @@ function toProduct(d: Draft): Omit<Product, 'id'> {
     image: d.image.trim() || undefined,
     storage: d.storage && d.storage.length > 0 ? d.storage : [],
     emi: finalEmi,
-    warrantyDays: d.warrantyDays.trim() !== '' && Number(d.warrantyDays) > 0 ? Math.floor(Number(d.warrantyDays)) : 0,
+    warrantyMonths: d.warrantyMonths.trim() !== '' && Number(d.warrantyMonths) > 0 ? Math.floor(Number(d.warrantyMonths)) : 0,
     returnDays: d.returnDays.trim() !== '' && Number(d.returnDays) > 0 ? Math.floor(Number(d.returnDays)) : 0,
   };
 }
@@ -829,23 +829,23 @@ function ProductForm({
           </div>
         </FieldRow>
 
-        <FieldRow label="WARRANTY (IN DAYS)">
+        <FieldRow label="WARRANTY (IN MONTHS)">
           <div style={{ position: 'relative' }}>
             <input
-              style={{ ...field, paddingRight: 52, fontWeight: 700 }}
+              style={{ ...field, paddingRight: 64, fontWeight: 700 }}
               type="number"
               min={0}
-              value={d.warrantyDays}
-              onChange={(e) => set('warrantyDays', e.target.value)}
+              value={d.warrantyMonths}
+              onChange={(e) => set('warrantyMonths', e.target.value)}
               placeholder=""
             />
             <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.muted, fontWeight: 700 }}>
-              days
+              months
             </span>
           </div>
-          <div style={{ fontSize: 11, color: Number(d.warrantyDays) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.warrantyDays) > 0 ? 600 : 400 }}>
-            {Number(d.warrantyDays) > 0
-              ? `✓ Storefront will show: ${Math.floor(Number(d.warrantyDays))}-Day Warranty`
+          <div style={{ fontSize: 11, color: Number(d.warrantyMonths) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.warrantyMonths) > 0 ? 600 : 400 }}>
+            {Number(d.warrantyMonths) > 0
+              ? `✓ Storefront will show: ${Math.floor(Number(d.warrantyMonths))}-Month Warranty`
               : 'Leave empty if no warranty (hidden on storefront)'}
           </div>
         </FieldRow>

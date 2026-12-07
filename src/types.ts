@@ -31,7 +31,7 @@ export interface Product {
   images?: string[];
   subCategory?: string;
   emi?: number;
-  warrantyDays?: number;
+  warrantyMonths?: number;
   returnDays?: number;
 }
 

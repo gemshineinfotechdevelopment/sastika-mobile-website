@@ -329,10 +329,10 @@ export default function ProductDetail() {
 
           {/* Trust Pillars under photo (Warranty & Return shown only when configured in Admin) */}
           {(() => {
-            const warrantyDays = Number(p.warrantyDays) || 0;
+            const warrantyMonths = Number(p.warrantyMonths) || 0;
             const returnDays = Number(p.returnDays) || 0;
             const trustPillars = [
-              ...(warrantyDays > 0 ? [{ i: 'shield' as const, t: `${warrantyDays}-Day Warranty` }] : []),
+              ...(warrantyMonths > 0 ? [{ i: 'shield' as const, t: `${warrantyMonths}-Month Warranty` }] : []),
               ...(returnDays > 0 ? [{ i: 'refresh' as const, t: `${returnDays}-Day Return` }] : []),
               { i: 'award' as const, t: '100% Genuine' },
             ];
