@@ -192,7 +192,7 @@ export default function ProductDetail() {
       {/* Main 2-Column Product Showcase */}
       <div className="product-detail-grid">
         {/* Left Column: Image Gallery + Trust Pillars */}
-        <div style={{ position: 'sticky', top: 112 }}>
+        <div className="pdp-gallery-col" style={{ minWidth: 0 }}>
           <div
             ref={galleryRef}
             onTouchStart={handleTouchStart}
@@ -209,7 +209,7 @@ export default function ProductDetail() {
               setZoomOrigin({ x, y });
             }}
             style={{
-              height: 'clamp(300px, 42vw, 460px)',
+              height: 'clamp(290px, 42vw, 440px)',
               borderRadius: 18,
               background: '#ffffff',
               display: 'grid',
@@ -219,7 +219,8 @@ export default function ProductDetail() {
               border: `1px solid ${C.border}`,
               boxShadow: '0 4px 18px rgba(11,74,67,0.06)',
               userSelect: 'none',
-              padding: 20,
+              padding: '44px 20px 20px',
+              boxSizing: 'border-box',
               cursor: canZoomHover && currentImg ? (zoomed ? 'zoom-out' : 'zoom-in') : 'default',
             }}
           >
@@ -231,12 +232,24 @@ export default function ProductDetail() {
                 exit={prefersReduced ? undefined : { opacity: 0, x: -slideDir * 24, scale: 0.97 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   transform: zoomed && canZoomHover ? 'scale(1.75)' : 'scale(1)',
                   transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
                   transition: zoomed ? 'transform .12s ease-out' : 'transform .28s ease-out',
                 }}
               >
-                <ProductArt category={p.category} color={art} size={300} image={currentImg} alt={p.name} />
+                <ProductArt
+                  category={p.category}
+                  color={art}
+                  size={280}
+                  style={{ width: '100%', maxWidth: 280, height: '100%', maxHeight: '100%' }}
+                  image={currentImg}
+                  alt={p.name}
+                />
               </motion.div>
             </AnimatePresence>
 
@@ -382,23 +395,29 @@ export default function ProductDetail() {
           )}
 
           {/* Dynamic Trust Pillars (Warranty & Return shown only when configured in Admin) */}
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${trustPillars.length}, 1fr)`, gap: 10, marginTop: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${trustPillars.length}, minmax(0, 1fr))`, gap: 8, marginTop: 12, alignItems: 'stretch' }}>
             {trustPillars.map((b) => (
               <div
                 key={b.t}
                 style={{
                   textAlign: 'center',
-                  padding: '12px 6px',
+                  padding: '10px 6px',
                   borderRadius: 12,
                   background: '#fff',
                   border: `1px solid ${C.border}`,
                   fontSize: 11.5,
                   fontWeight: 800,
                   color: C.primary,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: 0,
+                  lineHeight: 1.3,
                 }}
               >
-                <Icon name={b.i} size={18} style={{ margin: '0 auto 4px', display: 'block' }} />
-                {b.t}
+                <Icon name={b.i} size={18} style={{ marginBottom: 4, display: 'block', flexShrink: 0 }} />
+                <span>{b.t}</span>
               </div>
             ))}
           </div>
