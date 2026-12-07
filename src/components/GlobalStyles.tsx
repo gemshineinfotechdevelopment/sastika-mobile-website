@@ -117,7 +117,7 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
   .site-mobile-bottom-nav { display: none !important; }
   .pdp-mobile-sticky-bar { display: none !important; }
   .desktop-hide { display: none !important; }
-  .hero-wrapper { max-width: 1440px !important; margin: 18px auto 0 !important; border-radius: 22px !important; }
+  .hero-wrapper { width: calc(100% - 56px) !important; max-width: 1384px !important; margin: 18px auto 0 !important; border-radius: 22px !important; }
   .hero-stage-grid { display: grid !important; grid-template-columns: 1.12fr 0.88fr !important; align-items: center !important; gap: 32px !important; padding: 40px 48px 28px !important; }
   .hero-stage-copy { order: 1 !important; text-align: left !important; align-items: flex-start !important; }
   .hero-stage-visual { order: 2 !important; }
