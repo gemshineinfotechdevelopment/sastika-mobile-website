@@ -1,48 +1,64 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getUniqueProductBrands, SERVICES, TESTIMONIALS } from '../data';
+import { getUniqueProductBrands, TESTIMONIALS } from '../data';
 import { C, discount, money } from '../theme';
 import { useStore } from '../store';
 import { isSmartphone, isIPhone, isAccessory, isAppliance } from '../categoryUtils';
 import Icon, { type IconName } from '../components/Icon';
 import ProductArt from '../components/ProductArt';
 import { CountUp, FillBar, Marquee, Reveal, Typewriter, useCountdown } from '../components/anim';
-import { Btn, Pill, SectionHead, Stars } from './ui';
+import { Btn, Pill, ProductGridSkeleton, SectionHead, Stars } from './ui';
 import ProductCard from './ProductCard';
 import type { FlashDealConfig } from '../types';
 import heroBannerImg from '../assets/hero-banner.png';
 
 export default function Home() {
   const nav = useNavigate();
-  const { products, addToCart, flashDeal } = useStore();
+  const { products, productsLoading, addToCart, flashDeal, recentlyViewed, clearRecentlyViewed } = useStore();
+
   const phones = useMemo(
     () => products.filter((p) => isSmartphone(p.category, p.brand) || isIPhone(p.category, p.brand)),
-    [products]
+    [products],
   );
-  const gear = useMemo(
-    () => products.filter((p) => isAccessory(p.category)),
-    [products]
-  );
-  const appliances = useMemo(
-    () => products.filter((p) => isAppliance(p.category)),
-    [products]
-  );
-  const hero = phones[0] ?? products[0];
+  const gear = useMemo(() => products.filter((p) => isAccessory(p.category)), [products]);
+  const appliances = useMemo(() => products.filter((p) => isAppliance(p.category)), [products]);
 
-  // Dynamic unique brand list from admin products (no duplicates)
+  const bestSellers = useMemo(
+    () =>
+      [...products]
+        .sort((a, b) => (b.reviews || 0) * 2 + (b.rating || 0) * 10 - ((a.reviews || 0) * 2 + (a.rating || 0) * 10))
+        .slice(0, 5),
+    [products],
+  );
+
+  const latestArrivals = useMemo(() => phones.slice(0, 5), [phones]);
+
+  const topOffers = useMemo(
+    () =>
+      [...products]
+        .filter((p) => discount(p.price, p.mrp) > 0)
+        .sort((a, b) => discount(b.price, b.mrp) - discount(a.price, a.mrp))
+        .slice(0, 5),
+    [products],
+  );
+
+  const recentProducts = useMemo(
+    () =>
+      recentlyViewed
+        .map((id) => products.find((p) => p.id === id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p))
+        .slice(0, 5),
+    [recentlyViewed, products],
+  );
+
   const brandList = useMemo(() => getUniqueProductBrands(products), [products]);
-
-  // Seamless continuous rotation list (multiplied to ensure no empty gaps on any screen width)
   const marqueeBrands = useMemo(() => {
     if (brandList.length === 0) return [];
     let list = [...brandList];
-    while (list.length < 16) {
-      list = [...list, ...brandList];
-    }
+    while (list.length < 16) list = [...list, ...brandList];
     return list;
   }, [brandList]);
 
-  // Flash deal is only active if isActive, has items, has endTime and endTime is strictly in the future
   const isDealActive = useMemo(() => {
     if (!flashDeal?.isActive) return false;
     if (!flashDeal.items || flashDeal.items.length === 0) return false;
@@ -52,67 +68,209 @@ export default function Home() {
   }, [flashDeal]);
 
   return (
-    <div style={{ paddingBottom: 30 }}>
-      {/* Full Width Desktop Hero */}
-      <Hero onShop={() => nav('/mobiles')} onGear={() => nav('/services')} color={hero?.color ?? C.primarySoft} />
+    <div style={{ paddingBottom: 32 }}>
+      {/* 1. Large Premium Promotional Hero Carousel */}
+      <HeroCarousel
+        featuredPhone={phones[0] ?? products[0]}
+        featuredAppliance={appliances[0]}
+        onShop={() => nav('/mobiles')}
+        onAppliances={() => nav('/appliances')}
+        onServices={() => nav('/services')}
+        onOffers={() => nav('/mobiles?deals=1')}
+      />
 
-      {/* Main Container */}
-      <div className="site-page-container" style={{ maxWidth: 1360, margin: '0 auto' }}>
-        {/* Continuous Running Announcement Ticker */}
+      {/* Main Content Shell (max-width 1440px on desktop) */}
+      <div className="site-page-container">
+        {/* Continuous Announcement Ribbon */}
         <div
           style={{
-            margin: '18px 0 8px',
-            background: `linear-gradient(90deg, #072a25 0%, ${C.primaryDark} 50%, #072a25 100%)`,
+            margin: '4px 0 18px',
+            background: `linear-gradient(90deg, #06332e 0%, ${C.primary} 50%, #06332e 100%)`,
             color: '#fff',
-            borderRadius: 14,
-            padding: '11px 0',
+            borderRadius: 12,
+            padding: '10px 0',
             overflow: 'hidden',
-            boxShadow: '0 4px 18px rgba(11,74,67,0.18)',
-            border: '1px solid rgba(255,255,255,0.1)',
+            boxShadow: '0 3px 14px rgba(11,74,67,0.14)',
           }}
         >
           <Marquee speed={32} repeat={4} pauseOnHover={false}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 13, fontWeight: 800, letterSpacing: 0.5, whiteSpace: 'nowrap' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ color: C.accent }}>⚡</span>
-                <span>FESTIVAL OFFERS LIVE</span>
-              </span>
-              <span style={{ color: C.accent, opacity: 0.7 }}>•</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>📱</span>
-                <span>100% ORIGINAL FACTORY SEALED SMARTPHONES</span>
-              </span>
-              <span style={{ color: C.accent, opacity: 0.7 }}>•</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>🚚</span>
-                <span>FREE SAME-DAY EXPRESS DELIVERY IN SIVAKASI</span>
-              </span>
-              <span style={{ color: C.accent, opacity: 0.7 }}>•</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>💳</span>
-                <span>NO-COST MONTHLY EMI ON ALL MOBILES &amp; APPLIANCES</span>
-              </span>
-              <span style={{ color: C.accent, opacity: 0.7 }}>•</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>🧾</span>
-                <span>OFFICIAL GST TAX INVOICE WITH 1-YEAR BRAND WARRANTY</span>
-              </span>
-              <span style={{ color: C.accent, opacity: 0.7 }}>•</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span>🛠️</span>
-                <span>CERTIFIED REPAIR &amp; SERVICE DESK SITHURAJAPURAM</span>
-              </span>
-              <span style={{ color: C.accent, opacity: 0.7 }}>•</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 28, fontSize: 12.5, fontWeight: 700, letterSpacing: 0.4, whiteSpace: 'nowrap' }}>
+              <span>⚡ FESTIVAL OFFERS LIVE</span>
+              <span style={{ color: C.accent }}>•</span>
+              <span>📱 100% ORIGINAL BRAND SEALED SMARTPHONES</span>
+              <span style={{ color: C.accent }}>•</span>
+              <span>🚚 FREE SAME-DAY EXPRESS DELIVERY IN SIVAKASI</span>
+              <span style={{ color: C.accent }}>•</span>
+              <span>💳 NO-COST MONTHLY EMI AVAILABLE</span>
+              <span style={{ color: C.accent }}>•</span>
+              <span>🧾 OFFICIAL GST TAX INVOICE</span>
+              <span style={{ color: C.accent }}>•</span>
+              <span>🛠️ CERTIFIED REPAIR DESK SITHURAJAPURAM</span>
+              <span style={{ color: C.accent }}>•</span>
             </div>
           </Marquee>
         </div>
 
-        {/* Certified Brands Continuous Rotation Ticker */}
-        {marqueeBrands.length > 0 && (
-          <section style={{ padding: '14px 0 10px' }}>
-            <div className="brand-ticker-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, fontSize: 13, fontWeight: 800, color: C.muted, letterSpacing: 0.6 }}>
-              <span>TOP CERTIFIED 5G BRANDS IN STOCK</span>
-              <span style={{ color: C.success }}>100% ORIGINAL &amp; SEALED WITH WARRANTY</span>
+        {/* 2. Shop by Categories */}
+        <CategoriesSection
+          counts={{
+            phones: phones.length,
+            gear: gear.length,
+            appliances: appliances.length,
+            deals: topOffers.length,
+          }}
+        />
+
+        {/* 3. Active Flash Deals (when live in Admin) */}
+        {isDealActive && <FlashDeal deal={flashDeal} onAdd={addToCart} />}
+
+        {/* 4. Featured Smartphones */}
+        <section style={{ padding: '32px 0 0' }}>
+          <SectionHead
+            badge="SMARTPHONE SHOWROOM"
+            title="Featured 5G Smartphones"
+            sub="Factory sealed devices with official Sivakasi GST tax invoice"
+            action="View All Mobiles"
+            onAction={() => nav('/mobiles')}
+          />
+          {productsLoading && phones.length === 0 ? (
+            <ProductGridSkeleton count={5} />
+          ) : phones.length > 0 ? (
+            <div className="product-cards-grid dense">
+              {phones.slice(0, 10).map((p, i) => (
+                <Reveal key={p.id} dir="up" delay={(i % 5) * 40} style={{ height: '100%', display: 'flex' }}>
+                  <ProductCard p={p} />
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <EmptySectionBanner
+              icon="phone"
+              title="Smartphones catalogue updates live"
+              sub="Products published from the Admin portal appear here immediately."
+              cta="Browse All Categories"
+              onCta={() => nav('/mobiles')}
+            />
+          )}
+        </section>
+
+        {/* 5. Special Offers & Top Price Drops */}
+        {topOffers.length > 0 && (
+          <section id="offers" style={{ padding: '36px 0 0' }}>
+            <SectionHead
+              badge="DEALS & SAVINGS"
+              title="Special Offers & Top Price Drops"
+              sub="Maximum savings on genuine devices and accessories"
+              action="All Deals"
+              onAction={() => nav('/mobiles?deals=1')}
+            />
+            <div className="mobile-carousel-strip dense">
+              {topOffers.map((p) => (
+                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                  <ProductCard p={p} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 6. Best-Selling Products */}
+        {bestSellers.length > 0 && (
+          <section style={{ padding: '36px 0 0' }}>
+            <SectionHead
+              badge="CUSTOMER FAVOURITES"
+              title="Best-Selling Products"
+              sub="Top rated & most popular picks in Sivakasi"
+              action="Explore Store"
+              onAction={() => nav('/mobiles')}
+            />
+            <div className="mobile-carousel-strip dense">
+              {bestSellers.map((p) => (
+                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                  <ProductCard p={p} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 7. Latest Smartphone Arrivals */}
+        {latestArrivals.length > 0 && (
+          <section style={{ padding: '36px 0 0' }}>
+            <SectionHead
+              badge="JUST LAUNCHED"
+              title="Latest Smartphone Arrivals"
+              sub="Newly stocked 5G models ready for instant dispatch"
+              action="View New Arrivals"
+              onAction={() => nav('/mobiles')}
+            />
+            <div className="mobile-carousel-strip dense">
+              {latestArrivals.map((p) => (
+                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                  <ProductCard p={p} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Spotlight Banner (Top Recommendation) */}
+        <Spotlight onBuy={(id) => nav(`/product/${id}`)} />
+
+        {/* 8. Popular Brands Showcase + Continuous Rotation */}
+        {brandList.length > 0 && (
+          <section style={{ padding: '36px 0 0' }}>
+            <SectionHead
+              badge="AUTHORIZED PARTNERS"
+              title="Shop by Popular Brands"
+              sub="Select a brand to filter genuine in-stock models"
+              action="All Brands"
+              onAction={() => nav('/mobiles')}
+            />
+            <div className="brands-showcase-grid" style={{ marginBottom: 16 }}>
+              {brandList.map((b) => {
+                const count = products.filter((p) => p.brand.toLowerCase() === b.toLowerCase()).length;
+                return (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => nav(`/mobiles?brand=${encodeURIComponent(b)}`)}
+                    className="lift tap"
+                    style={{
+                      background: '#fff',
+                      borderRadius: 14,
+                      border: `1px solid ${C.border}`,
+                      padding: '16px 14px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 900, fontSize: 15, color: C.primary }}>{b}</div>
+                      <div style={{ fontSize: 11.5, color: C.muted, fontWeight: 600, marginTop: 2 }}>
+                        {count} {count === 1 ? 'model' : 'models'}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 10,
+                        background: C.tint2,
+                        color: C.primary,
+                        display: 'grid',
+                        placeItems: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon name="right" size={16} />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
             <Marquee speed={30} repeat={2} pauseOnHover={false}>
               {marqueeBrands.map((b, idx) => (
@@ -120,31 +278,18 @@ export default function Home() {
                   key={`${b}-${idx}`}
                   onClick={() => nav(`/mobiles?brand=${encodeURIComponent(b)}`)}
                   style={{
-                    padding: '9px 22px',
+                    padding: '8px 20px',
                     borderRadius: 99,
                     background: '#fff',
-                    border: `1.5px solid ${C.border}`,
+                    border: `1px solid ${C.border}`,
                     fontWeight: 800,
-                    fontSize: 13.5,
+                    fontSize: 13,
                     color: C.primary,
                     cursor: 'pointer',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
                     whiteSpace: 'nowrap',
-                    userSelect: 'none',
-                    transition: 'all .2s ease',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 6,
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                    e.currentTarget.style.borderColor = C.accent;
-                    e.currentTarget.style.boxShadow = '0 6px 14px rgba(11,74,67,0.12)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'none';
-                    e.currentTarget.style.borderColor = C.border;
-                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.04)';
                   }}
                 >
                   <span style={{ color: C.accent }}>★</span>
@@ -155,86 +300,177 @@ export default function Home() {
           </section>
         )}
 
-        {/* Flash Deals */}
-        {isDealActive && (
-          <FlashDeal deal={flashDeal} onAdd={addToCart} />
-        )}
-
-        {/* Featured 5G Phones (Responsive Multi-Column Grid) */}
+        {/* 9. Recommended Accessories */}
         <section style={{ padding: '36px 0 0' }}>
-          <Reveal>
-            <SectionHead
-              title="Featured 5G Smartphones"
-              sub="Factory sealed with official brand warranty & Sivakasi tax bill"
-              action="View All"
-              onAction={() => nav('/mobiles')}
-            />
-          </Reveal>
-          {phones.length > 0 ? (
-            <div className="product-cards-grid" style={{ padding: '16px 0 0' }}>
-              {phones.slice(0, 8).map((p, i) => (
-                <Reveal key={p.id} dir="up" delay={i * 50} style={{ height: '100%', display: 'flex' }}>
+          <SectionHead
+            badge="ESSENTIAL GEAR"
+            title="Recommended Accessories & Audio"
+            sub="Fast GaN chargers, ANC earbuds, cases & genuine add-ons"
+            action="Explore Accessories"
+            onAction={() => nav('/accessories')}
+          />
+          {gear.length > 0 ? (
+            <div className="mobile-carousel-strip dense">
+              {gear.slice(0, 5).map((p) => (
+                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
                   <ProductCard p={p} />
-                </Reveal>
+                </div>
               ))}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '36px 20px', color: C.muted, background: '#fff', borderRadius: 20, border: `1px solid ${C.border}`, marginTop: 16 }}>
-              No smartphones listed in catalog yet. Products published from the Admin panel will appear here automatically.
-            </div>
+            <EmptySectionBanner
+              icon="headphones"
+              title="Original Chargers, TWS Earbuds & Cases"
+              sub="Discover brand-original audio and fast charging accessories in our Accessories section."
+              cta="Browse Accessories"
+              onCta={() => nav('/accessories')}
+            />
           )}
         </section>
 
-        {/* Stats Band */}
-        <StatsBand />
-
-        {/* Categories Grid */}
-        <Categories />
-
-        {/* Spotlight Showcase Banner */}
-        <Spotlight onBuy={(id) => nav(`/product/${id}`)} />
-
-        {/* Secondary Popular Mobiles / Accessories Grid */}
-        <section style={{ padding: '40px 0 0' }}>
-          <Reveal>
+        {/* Home Appliances Showcase (when available) */}
+        {appliances.length > 0 && (
+          <section style={{ padding: '36px 0 0' }}>
             <SectionHead
-              title={gear.length > 0 ? 'Original Accessories & Audio' : 'More In-Stock Mobiles'}
-              sub={gear.length > 0 ? 'Essential companions for your smartphone' : 'Poco, Vivo, OPPO & Redmi models available for instant delivery'}
-              action="Explore All"
-              onAction={() => nav(gear.length > 0 ? '/accessories' : '/mobiles')}
+              badge="HOME ELECTRONICS"
+              title="Smart Home Appliances"
+              sub="4K Smart TVs, Inverter Refrigerators, Washing Machines & ACs"
+              action="All Appliances"
+              onAction={() => nav('/appliances')}
             />
-          </Reveal>
-          <div className="product-cards-grid" style={{ padding: '16px 0 0' }}>
-            {(gear.length > 0 ? gear : phones.slice(8, 18)).map((p, i) => (
-              <Reveal key={p.id} dir="up" delay={i * 50} style={{ height: '100%', display: 'flex' }}>
-                <ProductCard p={p} />
-              </Reveal>
-            ))}
-          </div>
-        </section>
+            <div className="mobile-carousel-strip dense">
+              {appliances.slice(0, 5).map((p) => (
+                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                  <ProductCard p={p} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
-        {/* Sastikaa Care & Repair Services */}
+        {/* 10. Recently Viewed Products */}
+        {recentProducts.length > 0 && (
+          <section style={{ padding: '36px 0 0' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 16, gap: 12 }}>
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1.2, color: C.primarySoft }}>PICK UP WHERE YOU LEFT OFF</div>
+                <h2 style={{ margin: '3px 0 0', fontSize: 'clamp(18px, 2.3vw, 24px)', fontWeight: 800, letterSpacing: -0.4 }}>
+                  Recently Viewed Products
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={clearRecentlyViewed}
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: C.muted,
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  border: `1px solid ${C.border}`,
+                  background: '#fff',
+                }}
+              >
+                Clear History
+              </button>
+            </div>
+            <div className="mobile-carousel-strip dense">
+              {recentProducts.map((p) => (
+                <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+                  <ProductCard p={p} compact />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Showroom Stats & Care Services */}
+        <StatsBand totalCount={products.length} />
         <CareServices onOpen={() => nav('/services')} />
-
-        {/* Trust & Guarantee Shield */}
         <TrustShield />
-
-        {/* Customer Testimonials */}
         <Testimonials />
       </div>
     </div>
   );
 }
 
-/* ---------------------------------- HERO ---------------------------------- */
+/* -------------------------------- HERO CAROUSEL ------------------------------- */
 
-function Hero({ onShop, onGear }: { onShop: () => void; onGear: () => void; color: string }) {
-  const orbs = [
-    { s: 220, t: '-5%', l: '-4%', d: 0, c: 'rgba(246,196,69,.22)' },
-    { s: 180, t: '60%', l: '78%', d: 1.4, c: 'rgba(255,255,255,.12)' },
-    { s: 140, t: '15%', l: '65%', d: 0.7, c: 'rgba(246,196,69,.25)' },
-    { s: 90, t: '75%', l: '25%', d: 2, c: 'rgba(255,255,255,.14)' },
+function HeroCarousel({
+  featuredPhone,
+  featuredAppliance,
+  onShop,
+  onAppliances,
+  onServices,
+  onOffers,
+}: {
+  featuredPhone?: ReturnType<typeof useStore>['products'][0];
+  featuredAppliance?: ReturnType<typeof useStore>['products'][0];
+  onShop: () => void;
+  onAppliances: () => void;
+  onServices: () => void;
+  onOffers: () => void;
+}) {
+  const nav = useNavigate();
+  const [slide, setSlide] = useState(0);
+
+  const slides = [
+    {
+      id: 'phones',
+      eyebrow: 'SIVAKASI FLAGSHIP ELECTRONICS STORE',
+      headlinePrefix: 'Upgrade to Your Next',
+      typeWords: ['5G Smartphone', 'Flagship Camera', 'Power Performer'],
+      headlineSuffix: 'With Trust & GST Bill.',
+      desc: '100% original sealed smartphones with manufacturer warranty, transparent pricing & same-day doorstep delivery across Sivakasi.',
+      primaryLabel: 'Explore All Mobiles',
+      primaryAction: onShop,
+      secondaryLabel: 'Special Offers',
+      secondaryAction: onOffers,
+      img: heroBannerImg,
+      productId: undefined as string | undefined,
+      bg: `linear-gradient(130deg, #052622 0%, ${C.primaryDark} 48%, ${C.primarySoft} 100%)`,
+    },
+    {
+      id: 'featured',
+      eyebrow: featuredPhone ? `FEATURED PICK • ${featuredPhone.brand.toUpperCase()}` : 'FESTIVAL SAVINGS LIVE',
+      headlinePrefix: featuredPhone ? featuredPhone.name : 'Top Rated 5G Deals',
+      typeWords: [] as string[],
+      headlineSuffix: featuredPhone ? `Now at ${money(featuredPhone.price)}` : 'Save Up to 35% Today',
+      desc: featuredPhone?.description || 'Genuine sealed box devices with instant Sivakasi pickup, data migration support, and no-cost EMI options.',
+      primaryLabel: featuredPhone ? 'Shop Featured Deal' : 'Shop Deals',
+      primaryAction: () => (featuredPhone ? nav(`/product/${featuredPhone.id}`) : onOffers()),
+      secondaryLabel: 'All Smartphones',
+      secondaryAction: onShop,
+      img: featuredPhone?.image || heroBannerImg,
+      productId: featuredPhone?.id,
+      bg: `linear-gradient(130deg, #06332e 0%, #0b4a43 55%, #165e54 100%)`,
+    },
+    {
+      id: 'appliances',
+      eyebrow: 'HOME ELECTRONICS & REPAIR CARE',
+      headlinePrefix: featuredAppliance ? featuredAppliance.name : 'Smart Home Appliances',
+      typeWords: [] as string[],
+      headlineSuffix: 'And Same-Day Repair Desk.',
+      desc: '4K Smart TVs, Inverter ACs, Refrigerators & certified mobile repair services backed by Sastikaa Mobiles Sivakasi.',
+      primaryLabel: 'Home Appliances',
+      primaryAction: onAppliances,
+      secondaryLabel: 'Book Service Desk',
+      secondaryAction: onServices,
+      img: featuredAppliance?.image || heroBannerImg,
+      productId: featuredAppliance?.id,
+      bg: `linear-gradient(130deg, #042420 0%, #0b4a43 52%, #0f3f3a 100%)`,
+    },
   ];
+
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      setSlide((s) => (s + 1) % slides.length);
+    }, 6000);
+    return () => window.clearInterval(t);
+  }, [slides.length]);
+
+  const current = slides[slide];
+
   return (
     <section
       className="hero-wrapper"
@@ -242,169 +478,334 @@ function Hero({ onShop, onGear }: { onShop: () => void; onGear: () => void; colo
         position: 'relative',
         overflow: 'hidden',
         color: '#fff',
-        background: `linear-gradient(135deg, ${C.primaryDark}, ${C.primary}, ${C.primarySoft})`,
-        boxShadow: '0 12px 36px rgba(11,74,67,0.18)',
+        background: current.bg,
+        boxShadow: '0 10px 30px rgba(6,51,46,0.18)',
+        transition: 'background .4s ease',
       }}
     >
-      {orbs.map((o, i) => (
-        <span
-          key={i}
-          style={{
-            position: 'absolute',
-            width: o.s,
-            height: o.s,
-            top: o.t,
-            left: o.l,
-            borderRadius: '50%',
-            background: o.c,
-            filter: 'blur(30px)',
-            animation: `orb ${8 + i * 2}s ease-in-out ${o.d}s infinite`,
-          }}
-        />
-      ))}
-
       <div
-        className="hero-inner-container"
+        className="croma-container"
         style={{
-          maxWidth: 1360,
-          margin: '0 auto',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+          alignItems: 'center',
+          gap: 24,
+          padding: 'clamp(22px, 3.6vw, 44px) clamp(16px, 4vw, 46px)',
           position: 'relative',
           zIndex: 2,
         }}
       >
-        {/* Content Column */}
-        <div className="hero-content-col" style={{ position: 'relative', zIndex: 2, width: '100%' }}>
-          {/* Heading */}
+        {/* Left Copy */}
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '4px 11px',
+              borderRadius: 99,
+              background: 'rgba(246,196,69,0.16)',
+              border: '1px solid rgba(246,196,69,0.35)',
+              color: C.accent,
+              fontSize: 10.5,
+              fontWeight: 800,
+              letterSpacing: 1,
+              marginBottom: 12,
+            }}
+          >
+            <span>⚡</span>
+            <span>{current.eyebrow}</span>
+          </div>
+
           <h1
-            className="hero-main-title"
             style={{
               margin: 0,
-              fontSize: 'clamp(23px, 4.6vw, 44px)',
-              lineHeight: 1.18,
+              fontSize: 'clamp(24px, 3.6vw, 44px)',
+              lineHeight: 1.14,
               fontWeight: 900,
-              letterSpacing: -0.5,
-              maxWidth: '68%',
+              letterSpacing: -0.7,
+              color: '#fff',
             }}
           >
-            Upgrade to Your Next
+            {current.headlinePrefix}
+            {current.typeWords.length > 0 && (
+              <>
+                <br />
+                <span style={{ color: C.accent }}>
+                  <Typewriter words={current.typeWords} />
+                </span>
+              </>
+            )}
             <br />
-            <span style={{ color: C.accent }}>
-              <Typewriter words={['5G Smartphone', 'Flagship Killer', 'Portrait Master']} />
-            </span>
-            <br />
-            With Trust &amp; GST Bill.
+            <span style={{ color: current.typeWords.length > 0 ? '#fff' : C.accent }}>{current.headlineSuffix}</span>
           </h1>
 
-          {/* Action Buttons Row - Side-by-Side (Left & Right) with expanded height */}
-          <div
-            className="hero-actions-row"
+          <p
             style={{
-              display: 'flex',
-              flexDirection: 'row',
-              gap: 12,
-              marginTop: 18,
-              position: 'relative',
-              zIndex: 3,
+              margin: '12px 0 20px',
+              fontSize: 'clamp(12.5px, 1.4vw, 14.5px)',
+              color: 'rgba(255,255,255,0.85)',
+              lineHeight: 1.55,
+              maxWidth: 540,
             }}
           >
+            {current.desc}
+          </p>
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button
-              className="tap hero-btn hero-btn-primary"
-              onClick={onShop}
+              type="button"
+              className="tap"
+              onClick={current.primaryAction}
               style={{
-                flex: '1 1 50%',
-                minWidth: 0,
-                minHeight: 48,
-                padding: '12px 16px',
-                borderRadius: 12,
+                minHeight: 44,
+                padding: '11px 22px',
+                borderRadius: 10,
                 background: C.accent,
                 color: C.primaryDark,
                 fontWeight: 900,
-                fontSize: 13,
-                cursor: 'pointer',
-                border: 'none',
-                boxShadow: '0 6px 18px rgba(0,0,0,0.22)',
-                textAlign: 'center',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                lineHeight: 1.25,
+                fontSize: 13.5,
+                boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
               }}
             >
-              Explore Mobiles
+              {current.primaryLabel}
             </button>
             <button
-              className="tap hero-btn hero-btn-secondary"
-              onClick={onGear}
+              type="button"
+              className="tap"
+              onClick={current.secondaryAction}
               style={{
-                flex: '1 1 50%',
-                minWidth: 0,
-                minHeight: 48,
-                padding: '12px 16px',
-                borderRadius: 12,
-                background: 'rgba(11,74,67,0.75)',
+                minHeight: 44,
+                padding: '11px 20px',
+                borderRadius: 10,
+                background: 'rgba(255,255,255,0.12)',
                 color: '#fff',
                 fontWeight: 700,
-                fontSize: 13,
-                border: '1.2px solid rgba(255,255,255,.35)',
-                cursor: 'pointer',
-                backdropFilter: 'blur(8px)',
-                textAlign: 'center',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                lineHeight: 1.25,
+                fontSize: 13.5,
+                border: '1px solid rgba(255,255,255,0.3)',
               }}
             >
-              Care &amp; Service Desk
+              {current.secondaryLabel}
             </button>
           </div>
 
-          {/* Feature Badges Row */}
-          <div
-            className="hero-badges-row"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              flexWrap: 'wrap',
-              marginTop: 14,
-              color: 'rgba(255,255,255,0.85)',
-              fontSize: 11,
-              fontWeight: 600,
-              position: 'relative',
-              zIndex: 3,
-            }}
-          >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 16, fontSize: 11.5, color: 'rgba(255,255,255,0.85)', fontWeight: 600 }}>
             <span>✓ GSTIN Tax Invoice</span>
             <span>✓ Same-Day Sivakasi Pickup</span>
             <span>✓ Free Data Migration</span>
           </div>
         </div>
 
-        {/* Larger Static Phone Image - Positioned behind buttons / right side */}
+        {/* Right Showcase Image */}
         <div
-          className="hero-phones-img-wrapper"
+          onClick={() => current.productId && nav(`/product/${current.productId}`)}
           style={{
-            position: 'absolute',
-            right: -10,
-            bottom: -15,
-            width: 'clamp(185px, 52vw, 420px)',
-            zIndex: 1,
             display: 'flex',
             justifyContent: 'center',
-            alignItems: 'flex-end',
-            filter: 'drop-shadow(0 16px 36px rgba(0,0,0,.55))',
-            pointerEvents: 'none',
+            alignItems: 'center',
+            cursor: current.productId ? 'pointer' : 'default',
           }}
         >
-          <img
-            src={heroBannerImg}
-            alt="Premium Smartphones"
-            style={{ width: '100%', height: 'auto', display: 'block', objectFit: 'contain' }}
-          />
+          <div
+            style={{
+              width: '100%',
+              maxWidth: 380,
+              height: 'clamp(190px, 24vw, 290px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'radial-gradient(circle, rgba(255,255,255,0.14) 0%, transparent 72%)',
+              borderRadius: 20,
+              padding: 12,
+            }}
+          >
+            <img
+              src={current.img}
+              alt={current.headlinePrefix}
+              style={{
+                maxWidth: '100%',
+                maxHeight: '100%',
+                objectFit: 'contain',
+                filter: 'drop-shadow(0 18px 32px rgba(0,0,0,0.45))',
+              }}
+            />
+          </div>
         </div>
       </div>
+
+      {/* Carousel Controls & Dots */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 10,
+          paddingBottom: 14,
+          position: 'relative',
+          zIndex: 4,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setSlide((s) => (s - 1 + slides.length) % slides.length)}
+          aria-label="Previous slide"
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 99,
+            background: 'rgba(255,255,255,0.15)',
+            color: '#fff',
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          <Icon name="left" size={14} />
+        </button>
+
+        <div style={{ display: 'flex', gap: 6 }}>
+          {slides.map((sl, idx) => (
+            <button
+              key={sl.id}
+              type="button"
+              onClick={() => setSlide(idx)}
+              aria-label={`Slide ${idx + 1}`}
+              style={{
+                width: slide === idx ? 24 : 8,
+                height: 8,
+                borderRadius: 99,
+                background: slide === idx ? C.accent : 'rgba(255,255,255,0.35)',
+                transition: 'all .25s ease',
+              }}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setSlide((s) => (s + 1) % slides.length)}
+          aria-label="Next slide"
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 99,
+            background: 'rgba(255,255,255,0.15)',
+            color: '#fff',
+            display: 'grid',
+            placeItems: 'center',
+          }}
+        >
+          <Icon name="right" size={14} />
+        </button>
+      </div>
     </section>
+  );
+}
+
+/* -------------------------------- CATEGORIES -------------------------------- */
+
+function CategoriesSection({ counts }: { counts: { phones: number; gear: number; appliances: number; deals: number } }) {
+  const nav = useNavigate();
+  const cats: { icon: IconName; title: string; sub: string; to: string; count?: number; tintBg: string }[] = [
+    { icon: 'phone', title: '5G Smartphones', sub: 'Android & Flagships', to: '/mobiles?type=smartphones', count: counts.phones, tintBg: '#e4f3ef' },
+    { icon: 'award', title: 'Apple iPhones', sub: 'Genuine Warranty', to: '/mobiles?type=iphones', tintBg: '#eef2ff' },
+    { icon: 'headphones', title: 'Audio & Gear', sub: 'Earbuds & Chargers', to: '/accessories', count: counts.gear, tintBg: '#fff7ed' },
+    { icon: 'tv', title: 'Home Appliances', sub: 'Smart TVs, ACs, Washers', to: '/appliances', count: counts.appliances, tintBg: '#ecfdf5' },
+    { icon: 'tag', title: 'Special Offers', sub: 'Top Price Drops', to: '/mobiles?deals=1', count: counts.deals, tintBg: '#fef2f2' },
+    { icon: 'tool', title: 'Care & Repair', sub: 'Same-Day Service', to: '/services', tintBg: '#fefce8' },
+  ];
+
+  return (
+    <section style={{ padding: '12px 0 0' }}>
+      <SectionHead badge="SHOP BY DEPARTMENT" title="Shop by Categories" sub="Explore genuine smartphones, accessories, home electronics & repair services" />
+      <div className="categories-grid">
+        {cats.map((c) => (
+          <div
+            key={c.title}
+            className="lift tap category-box-card"
+            onClick={() => nav(c.to)}
+            style={{
+              background: '#fff',
+              borderRadius: 14,
+              border: `1px solid ${C.border}`,
+              padding: '16px 12px',
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+            }}
+          >
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 12,
+                background: c.tintBg,
+                color: C.primary,
+                display: 'grid',
+                placeItems: 'center',
+                marginBottom: 10,
+              }}
+            >
+              <Icon name={c.icon} size={22} />
+            </div>
+            <div style={{ fontWeight: 800, fontSize: 13.5, color: C.text }}>{c.title}</div>
+            <div style={{ fontSize: 11, color: C.muted, marginTop: 3 }}>{c.sub}</div>
+            {c.count !== undefined && c.count > 0 && (
+              <span style={{ marginTop: 6, fontSize: 10, fontWeight: 800, color: C.primary, background: C.tint2, padding: '2px 8px', borderRadius: 99 }}>
+                {c.count} items
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------- EMPTY BANNER ------------------------------- */
+
+function EmptySectionBanner({
+  icon,
+  title,
+  sub,
+  cta,
+  onCta,
+}: {
+  icon: IconName;
+  title: string;
+  sub: string;
+  cta: string;
+  onCta: () => void;
+}) {
+  return (
+    <div
+      style={{
+        background: '#fff',
+        borderRadius: 14,
+        border: `1px solid ${C.border}`,
+        padding: '24px 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 16,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ width: 46, height: 46, borderRadius: 12, background: C.tint, color: C.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+          <Icon name={icon} size={22} />
+        </div>
+        <div>
+          <div style={{ fontWeight: 800, fontSize: 15, color: C.text }}>{title}</div>
+          <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2 }}>{sub}</div>
+        </div>
+      </div>
+      <Btn variant="light" onClick={onCta} style={{ minHeight: 40, padding: '8px 18px', fontSize: 13 }}>
+        {cta} <Icon name="right" size={14} />
+      </Btn>
+    </div>
   );
 }
 
@@ -414,7 +815,6 @@ function FlashDeal({ deal, onAdd }: { deal: FlashDealConfig; onAdd: (id: string)
   const { d, h, hh, m, s, days, isExpired } = useCountdown(deal.endTime || '');
   const nav = useNavigate();
 
-  // If countdown expired or no future end time, do not show container!
   if (isExpired || !deal.endTime) return null;
   const targetTime = new Date(deal.endTime).getTime();
   if (isNaN(targetTime) || targetTime <= Date.now()) return null;
@@ -423,114 +823,101 @@ function FlashDeal({ deal, onAdd }: { deal: FlashDealConfig; onAdd: (id: string)
     <section
       className="flash-deal-box"
       style={{
-        margin: '30px 0 0',
-        padding: '24px 28px',
-        borderRadius: 26,
-        background: `linear-gradient(160deg, ${C.tint}, #fff)`,
+        margin: '32px 0 0',
+        padding: '24px 26px',
+        borderRadius: 18,
+        background: `linear-gradient(155deg, ${C.tint}, #ffffff)`,
         border: `1.5px solid ${C.border}`,
-        boxShadow: '0 8px 30px rgba(11,74,67,0.06)',
+        boxShadow: '0 6px 22px rgba(11,74,67,0.06)',
       }}
     >
-      <Reveal>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 42, height: 42, borderRadius: 12, background: C.danger, display: 'grid', placeItems: 'center', animation: 'wiggle 1.6s ease-in-out infinite' }}>
-              <Icon name="zap" size={22} color="#fff" fill="#fff" />
-            </div>
-            <div>
-              <div style={{ fontWeight: 900, fontSize: 20 }}>{deal.title || 'Flash Deal Drop'}</div>
-              <div style={{ fontSize: 12, color: C.danger, fontWeight: 800 }}>
-                {deal.festivalName ? `${deal.festivalName.toUpperCase()} • ` : ''}
-                {deal.subtitle || 'LIMITED INVOICE STOCK'}
-              </div>
-            </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: C.danger, display: 'grid', placeItems: 'center' }}>
+            <Icon name="zap" size={20} color="#fff" fill="#fff" />
           </div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12, fontWeight: 700, color: C.muted, marginRight: 4 }}>ENDS IN:</span>
-            {days > 0 && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <span style={{ background: C.primary, color: '#fff', fontWeight: 800, fontSize: 13, padding: '6px 8px', borderRadius: 8, minWidth: 32, textAlign: 'center' }}>
-                  {d}d
-                </span>
-                <span style={{ fontWeight: 800, color: C.primary }}>:</span>
-              </span>
-            )}
-            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ background: C.primary, color: '#fff', fontWeight: 800, fontSize: 13, padding: '6px 8px', borderRadius: 8, minWidth: 32, textAlign: 'center' }}>
-                {days > 0 ? hh : h}
-              </span>
-              <span style={{ fontWeight: 800, color: C.primary }}>:</span>
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ background: C.primary, color: '#fff', fontWeight: 800, fontSize: 13, padding: '6px 8px', borderRadius: 8, minWidth: 32, textAlign: 'center' }}>
-                {m}
-              </span>
-              <span style={{ fontWeight: 800, color: C.primary }}>:</span>
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ background: isExpired ? '#dc2626' : C.danger, color: '#fff', fontWeight: 800, fontSize: 13, padding: '6px 8px', borderRadius: 8, minWidth: 32, textAlign: 'center' }}>
-                {s}
-              </span>
-            </span>
+          <div>
+            <div style={{ fontWeight: 900, fontSize: 19, color: C.text }}>{deal.title || 'Flash Deal Drop'}</div>
+            <div style={{ fontSize: 11.5, color: C.danger, fontWeight: 800 }}>
+              {deal.festivalName ? `${deal.festivalName.toUpperCase()} • ` : ''}
+              {deal.subtitle || 'LIMITED INVOICE STOCK'}
+            </div>
           </div>
         </div>
-      </Reveal>
+        <div style={{ display: 'flex', gap: 5, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11.5, fontWeight: 800, color: C.muted, marginRight: 4 }}>ENDS IN:</span>
+          {days > 0 && (
+            <>
+              <span style={{ background: C.primary, color: '#fff', fontWeight: 800, fontSize: 12.5, padding: '5px 8px', borderRadius: 7 }}>
+                {d}d
+              </span>
+              <span style={{ fontWeight: 800, color: C.primary }}>:</span>
+            </>
+          )}
+          <span style={{ background: C.primary, color: '#fff', fontWeight: 800, fontSize: 12.5, padding: '5px 8px', borderRadius: 7 }}>
+            {days > 0 ? hh : h}
+          </span>
+          <span style={{ fontWeight: 800, color: C.primary }}>:</span>
+          <span style={{ background: C.primary, color: '#fff', fontWeight: 800, fontSize: 12.5, padding: '5px 8px', borderRadius: 7 }}>
+            {m}
+          </span>
+          <span style={{ fontWeight: 800, color: C.primary }}>:</span>
+          <span style={{ background: C.danger, color: '#fff', fontWeight: 800, fontSize: 12.5, padding: '5px 8px', borderRadius: 7 }}>
+            {s}
+          </span>
+        </div>
+      </div>
 
-      {/* Grid for flash deal items */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
-        {deal.items.map((p, i) => (
-          <Reveal key={p.id} delay={i * 100} dir="zoom">
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: 16 }}>
+        {deal.items.map((p) => (
+          <div
+            key={p.id}
+            className="lift"
+            style={{
+              background: '#fff',
+              borderRadius: 14,
+              padding: 14,
+              border: `1px solid ${C.border}`,
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {p.badge && (
+              <span style={{ position: 'absolute', top: 12, left: 12, background: C.danger, color: '#fff', fontSize: 10, fontWeight: 800, padding: '3px 9px', borderRadius: 6, zIndex: 2 }}>
+                {p.badge}
+              </span>
+            )}
             <div
-              className="lift"
-              style={{
-                background: '#fff',
-                borderRadius: 20,
-                padding: 16,
-                border: `1px solid ${C.border}`,
-                position: 'relative',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
+              onClick={() => nav(`/product/${p.id}`)}
+              style={{ cursor: 'pointer', height: 150, borderRadius: 10, background: '#f7faf9', display: 'grid', placeItems: 'center', overflow: 'hidden' }}
             >
-              {p.badge && (
-                <span style={{ position: 'absolute', top: 16, left: 16, background: C.danger, color: '#fff', fontSize: 10, fontWeight: 800, padding: '4px 10px', borderRadius: 99, zIndex: 2 }}>
-                  {p.badge}
-                </span>
-              )}
-              <div
-                onClick={() => nav(`/product/${p.id}`)}
-                style={{ cursor: 'pointer', height: 160, borderRadius: 14, background: C.tint2, display: 'grid', placeItems: 'center', overflow: 'hidden' }}
-              >
-                <ProductArt category={p.category} color={p.color} size={130} image={p.image} alt={p.name} />
-              </div>
-              <div
-                onClick={() => nav(`/product/${p.id}`)}
-                style={{ fontSize: 14, fontWeight: 800, margin: '12px 0 4px', minHeight: 38, lineHeight: 1.3, cursor: 'pointer' }}
-              >
-                {p.name}
-              </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-                <b style={{ fontSize: 18 }}>{money(p.price)}</b>
-                <span style={{ fontSize: 12, color: C.success, fontWeight: 800 }}>{discount(p.price, p.mrp)}% off</span>
-                <span style={{ fontSize: 11, color: C.muted, textDecoration: 'line-through' }}>{money(p.mrp)}</span>
-              </div>
-              <div style={{ margin: '10px 0 6px', fontSize: 11, color: C.muted, fontWeight: 700 }}>
-                {p.claimedPct || 65}% claimed • {p.stock} units left in stock
-              </div>
-              <FillBar pct={p.claimedPct || 65} color={`linear-gradient(90deg, ${C.accent}, ${C.danger})`} bg={C.tint} />
-              <Btn
-                full
-                variant="primary"
-                onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                  e.stopPropagation();
-                  onAdd(p.id);
-                }}
-                style={{ marginTop: 12, padding: '11px 0', fontSize: 13 }}
-              >
-                Claim Flash Offer
-              </Btn>
+              <ProductArt category={p.category} color={p.color} size={120} image={p.image} alt={p.name} />
             </div>
-          </Reveal>
+            <div onClick={() => nav(`/product/${p.id}`)} style={{ fontSize: 13.5, fontWeight: 800, margin: '10px 0 4px', minHeight: 36, lineHeight: 1.3, cursor: 'pointer' }}>
+              {p.name}
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+              <b style={{ fontSize: 17 }}>{money(p.price)}</b>
+              <span style={{ fontSize: 11.5, color: C.success, fontWeight: 800 }}>{discount(p.price, p.mrp)}% off</span>
+              <span style={{ fontSize: 11, color: C.muted, textDecoration: 'line-through' }}>{money(p.mrp)}</span>
+            </div>
+            <div style={{ margin: '8px 0 5px', fontSize: 11, color: C.muted, fontWeight: 700 }}>
+              {p.claimedPct || 65}% claimed • {p.stock} left
+            </div>
+            <FillBar pct={p.claimedPct || 65} color={`linear-gradient(90deg, ${C.accent}, ${C.danger})`} bg={C.tint} />
+            <Btn
+              full
+              variant="primary"
+              onClick={(e) => {
+                e.stopPropagation();
+                onAdd(p.id);
+              }}
+              style={{ marginTop: 12, padding: '10px 0', fontSize: 12.5, borderRadius: 10 }}
+            >
+              Claim Flash Offer
+            </Btn>
+          </div>
         ))}
       </div>
     </section>
@@ -539,102 +926,36 @@ function FlashDeal({ deal, onAdd }: { deal: FlashDealConfig; onAdd: (id: string)
 
 /* ---------------------------------- STATS ---------------------------------- */
 
-function StatsBand() {
+function StatsBand({ totalCount }: { totalCount: number }) {
   const stats: { v: number; suf: string; label: string; dec?: number }[] = [
     { v: 12, suf: '+', label: 'Years of trust in Sivakasi' },
-    { v: 78, suf: ' Nos', label: 'Verified inventory in stock' },
-    { v: 4.9, suf: ' / 5', label: 'Customer satisfaction rating', dec: 1 },
-    { v: 100, suf: '%', label: 'Official brand tax invoices' },
+    { v: Math.max(totalCount, 1), suf: ' Models', label: 'Verified inventory ready' },
+    { v: 4.9, suf: ' / 5', label: 'Customer satisfaction', dec: 1 },
+    { v: 100, suf: '%', label: 'Official GST tax invoices' },
   ];
   return (
     <section
       className="stats-band-box"
       style={{
-        margin: '40px 0 0',
-        padding: '34px 28px',
-        borderRadius: 28,
+        margin: '36px 0 0',
+        padding: '28px 24px',
+        borderRadius: 18,
         background: `linear-gradient(135deg, ${C.primary}, ${C.primaryDark})`,
         color: '#fff',
         display: 'grid',
         gridTemplateColumns: 'repeat(4, 1fr)',
-        gap: 20,
-        boxShadow: '0 12px 36px rgba(11,74,67,0.18)',
+        gap: 18,
+        boxShadow: '0 10px 28px rgba(11,74,67,0.14)',
       }}
     >
-      {stats.map((s, i) => (
-        <Reveal key={s.label} delay={i * 100} dir="zoom">
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 36, fontWeight: 900, color: C.accent, letterSpacing: -1 }}>
-              <CountUp to={s.v} suffix={s.suf} decimals={s.dec ?? 0} />
-            </div>
-            <div style={{ fontSize: 13, color: 'rgba(255,255,255,.8)', fontWeight: 600, marginTop: 4 }}>{s.label}</div>
+      {stats.map((s) => (
+        <div key={s.label} style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: 'clamp(22px, 3vw, 32px)', fontWeight: 900, color: C.accent, letterSpacing: -0.8 }}>
+            <CountUp to={s.v} suffix={s.suf} decimals={s.dec ?? 0} />
           </div>
-        </Reveal>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,.82)', fontWeight: 600, marginTop: 3 }}>{s.label}</div>
+        </div>
       ))}
-    </section>
-  );
-}
-
-/* ------------------------------- CATEGORIES -------------------------------- */
-
-function Categories() {
-  const nav = useNavigate();
-  const cats: { icon: IconName; title: string; sub: string; to: string }[] = [
-    { icon: 'phone', title: '5G Smartphones', sub: 'Redmi, OPPO, Vivo, Nothing', to: '/mobiles' },
-    { icon: 'tag', title: 'Budget Under ₹12K', sub: 'Poco & Redmi 5G', to: '/mobiles' },
-    { icon: 'cpu', title: 'High Performance', sub: 'Snapdragon & Dimensity', to: '/mobiles' },
-    { icon: 'zap', title: 'Fast Chargers', sub: '45W, 80W, 100W GaN', to: '/accessories' },
-    { icon: 'headphones', title: 'ANC Audio', sub: 'TWS Earbuds & Neckbands', to: '/accessories' },
-    { icon: 'tool', title: 'Care & Repair', sub: 'Display & Battery service', to: '/services' },
-  ];
-  return (
-    <section style={{ padding: '40px 0 0' }}>
-      <Reveal>
-        <SectionHead title="Explore by Category" sub="Find your preferred phone range and expert services" />
-      </Reveal>
-      <div className="categories-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
-        {cats.map((c, i) => (
-          <Reveal key={c.title} delay={i * 50} dir="up" style={{ height: '100%', display: 'flex' }}>
-            <div
-              className="lift"
-              onClick={() => nav(c.to)}
-              style={{
-                width: '100%',
-                height: '100%',
-                minHeight: 154,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: '#fff',
-                borderRadius: 20,
-                border: `1px solid ${C.border}`,
-                padding: '20px 18px',
-                cursor: 'pointer',
-                textAlign: 'center',
-              }}
-            >
-              <div
-                className="category-icon-box"
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 14,
-                  background: C.tint,
-                  color: C.primary,
-                  display: 'grid',
-                  placeItems: 'center',
-                  margin: '0 auto 12px',
-                }}
-              >
-                <Icon name={c.icon} size={24} />
-              </div>
-              <div style={{ fontWeight: 800, fontSize: 15, color: C.primary }}>{c.title}</div>
-              <div style={{ fontSize: 11.5, color: C.muted, marginTop: 4 }}>{c.sub}</div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
     </section>
   );
 }
@@ -643,62 +964,72 @@ function Categories() {
 
 function Spotlight({ onBuy }: { onBuy: (id: string) => void }) {
   const { products } = useStore();
-  const p = useMemo(() => products.find((prod) => prod.badge?.toLowerCase().includes('top') || prod.badge?.toLowerCase().includes('deal') || prod.badge?.toLowerCase().includes('recommend')) || products[0], [products]);
+  const p = useMemo(
+    () =>
+      products.find(
+        (prod) =>
+          prod.badge?.toLowerCase().includes('top') ||
+          prod.badge?.toLowerCase().includes('deal') ||
+          prod.badge?.toLowerCase().includes('recommend'),
+      ) || products[0],
+    [products],
+  );
   if (!p) return null;
-  const highlightSpecs = p.specs?.slice(0, 4) || ['5G Enabled', '50MP Dual Camera', '45W Fast Charging', '120Hz Display'];
+  const highlightSpecs = p.specs?.slice(0, 4) || ['5G Enabled', 'Manufacturer Warranty', 'Genuine Sealed Box', 'Fast Express Delivery'];
+
   return (
-    <section style={{ padding: '40px 0 0' }}>
-      <Reveal>
-        <div
-          className="spotlight-card"
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            borderRadius: 30,
-            background: `linear-gradient(140deg, ${C.primaryDark}, ${C.primarySoft})`,
-            color: '#fff',
-            padding: '36px 40px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            alignItems: 'center',
-            gap: 30,
-            boxShadow: '0 16px 40px rgba(6,51,46,0.22)',
-          }}
-        >
-          <span style={{ position: 'absolute', width: 280, height: 280, right: -60, top: -60, borderRadius: '50%', background: 'rgba(246,196,69,.15)', animation: 'orb 9s ease-in-out infinite' }} />
-
-          <div>
-            <Pill tone="accent">★ TOP RECOMMENDATION IN STORE</Pill>
-            <h3 style={{ margin: '14px 0 10px', fontSize: 32, fontWeight: 900, letterSpacing: -0.8 }}>
-              {p.name}
-            </h3>
-            <p style={{ margin: '0 0 18px', fontSize: 14, color: 'rgba(255,255,255,0.85)', lineHeight: 1.5 }}>
-              {p.description}
-            </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-              {highlightSpecs.map((t) => (
-                <span key={t} style={{ fontSize: 12, fontWeight: 700, padding: '6px 14px', borderRadius: 99, background: 'rgba(255,255,255,.16)' }}>
-                  ✓ {t}
-                </span>
-              ))}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 22 }}>
-              <div style={{ fontSize: 32, fontWeight: 900, color: C.accent }}>{money(p.price)}</div>
-              <div style={{ fontSize: 16, color: 'rgba(255,255,255,0.6)', textDecoration: 'line-through' }}>{money(p.mrp)}</div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: '#4ade80' }}>Only {p.stock} units in stock</div>
-            </div>
-            <Btn variant="accent" onClick={() => onBuy(p.id)} style={{ padding: '14px 32px', fontSize: 15, fontWeight: 800 }}>
-              Buy Now • Instant Sivakasi Delivery <Icon name="right" size={16} />
-            </Btn>
+    <section style={{ padding: '36px 0 0' }}>
+      <div
+        className="spotlight-card"
+        style={{
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: 18,
+          background: `linear-gradient(140deg, ${C.primaryDark}, ${C.primarySoft})`,
+          color: '#fff',
+          padding: '28px 34px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          alignItems: 'center',
+          gap: 28,
+          boxShadow: '0 12px 32px rgba(6,51,46,0.18)',
+        }}
+      >
+        <div>
+          <Pill tone="accent">★ TOP STORE RECOMMENDATION</Pill>
+          <h3 style={{ margin: '12px 0 8px', fontSize: 'clamp(22px, 2.8vw, 30px)', fontWeight: 900, letterSpacing: -0.5 }}>
+            {p.name}
+          </h3>
+          <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'rgba(255,255,255,0.86)', lineHeight: 1.55 }}>
+            {p.description}
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 18 }}>
+            {highlightSpecs.map((t) => (
+              <span key={t} style={{ fontSize: 11.5, fontWeight: 700, padding: '5px 12px', borderRadius: 99, background: 'rgba(255,255,255,.14)' }}>
+                ✓ {t}
+              </span>
+            ))}
           </div>
-
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-            <div style={{ animation: 'tilt3d 7s ease-in-out infinite', filter: 'drop-shadow(0 25px 35px rgba(0,0,0,.45))' }}>
-              <ProductArt category="phone" color={p.color} size={250} image={p.image} alt={p.name} />
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 28, fontWeight: 900, color: C.accent }}>{money(p.price)}</div>
+            {p.mrp > p.price && (
+              <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)', textDecoration: 'line-through' }}>{money(p.mrp)}</div>
+            )}
+            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#4ade80' }}>
+              {p.stock > 0 ? `${p.stock} units in stock` : 'Check availability'}
             </div>
+          </div>
+          <Btn variant="accent" onClick={() => onBuy(p.id)} style={{ padding: '12px 26px', fontSize: 14, fontWeight: 800, borderRadius: 10 }}>
+            View Details &amp; Buy <Icon name="right" size={16} />
+          </Btn>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+          <div style={{ filter: 'drop-shadow(0 18px 28px rgba(0,0,0,.4))' }}>
+            <ProductArt category={p.category} color={p.color} size={230} image={p.image} alt={p.name} />
           </div>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }
@@ -707,51 +1038,39 @@ function Spotlight({ onBuy }: { onBuy: (id: string) => void }) {
 
 function CareServices({ onOpen }: { onOpen: () => void }) {
   const items: { icon: IconName; title: string; sub: string }[] = [
-    { icon: 'phone', title: 'Same-day Screen Repair', sub: 'Original OEM display with 1-year Sastikaa warranty card' },
+    { icon: 'phone', title: 'Same-day Screen Repair', sub: 'Original OEM display with warranty coverage' },
     { icon: 'refresh', title: 'Safe Data Transfer', sub: 'WhatsApp chats, photos and contacts safely migrated' },
-    { icon: 'shield', title: 'Brand Warranty Guidance', sub: 'Full assistance at authorized brand service centers' },
+    { icon: 'shield', title: 'Brand Warranty Guidance', sub: 'Full assistance at authorized service centers' },
     { icon: 'truck', title: 'Doorstep Service Pickup', sub: 'Express collection across Sivakasi and Sithurajapuram' },
   ];
   return (
-    <section style={{ padding: '40px 0 0' }}>
-      <Reveal>
-        <SectionHead title="Sastikaa Care & Repair Desk" sub="Certified technician support beyond mobile sales" action="Book Service" onAction={onOpen} />
-      </Reveal>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>
-        {items.map((it, i) => (
-          <Reveal key={it.title} delay={i * 80} dir="up">
-            <div
-              className="lift"
-              style={{
-                background: '#fff',
-                borderRadius: 22,
-                border: `1px solid ${C.border}`,
-                padding: '24px 20px',
-                display: 'flex',
-                gap: 16,
-                alignItems: 'flex-start',
-              }}
-            >
-              <div
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 14,
-                  background: C.tint,
-                  color: C.primary,
-                  display: 'grid',
-                  placeItems: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Icon name={it.icon} size={22} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: 16, color: C.primary }}>{it.title}</div>
-                <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{it.sub}</div>
-              </div>
+    <section style={{ padding: '36px 0 0' }}>
+      <SectionHead badge="REPAIR & SUPPORT" title="Sastikaa Care & Repair Desk" sub="Certified technician support beyond smartphone sales" action="Book Service" onAction={onOpen} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+        {items.map((it) => (
+          <div
+            key={it.title}
+            className="lift"
+            onClick={onOpen}
+            style={{
+              background: '#fff',
+              borderRadius: 14,
+              border: `1px solid ${C.border}`,
+              padding: '18px 16px',
+              display: 'flex',
+              gap: 14,
+              alignItems: 'flex-start',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ width: 42, height: 42, borderRadius: 10, background: C.tint, color: C.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+              <Icon name={it.icon} size={20} />
             </div>
-          </Reveal>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 14.5, color: C.text }}>{it.title}</div>
+              <div style={{ fontSize: 12, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{it.sub}</div>
+            </div>
+          </div>
         ))}
       </div>
     </section>
@@ -765,42 +1084,39 @@ function TrustShield() {
     { icon: 'shield', t: '100% Brand Sealed', s: 'Every smartphone is genuine with unopened manufacturer seal and barcode.' },
     { icon: 'award', t: 'Tax Invoice with GST', s: 'Official bill with GSTIN: 33BQTPJ5275L1Z6 for company warranty claim.' },
     { icon: 'lock', t: 'Safe & Secure Pay', s: 'UPI, Credit Cards, Net Banking & Cash on Delivery supported.' },
-    { icon: 'check', t: 'Local Shop Support', s: 'Walk into our Sithurajapuram, Sivakasi showroom for any support.' },
+    { icon: 'check', t: 'Local Showroom Support', s: 'Walk into our Sithurajapuram, Sivakasi showroom for any support.' },
   ];
   return (
     <section
       className="trust-shield-card"
       style={{
-        margin: '40px 0 0',
-        padding: '36px 32px',
-        borderRadius: 28,
+        margin: '36px 0 0',
+        padding: '28px 26px',
+        borderRadius: 18,
         background: '#fff',
-        border: `1.5px solid ${C.border}`,
-        boxShadow: '0 8px 30px rgba(0,0,0,0.03)',
+        border: `1px solid ${C.border}`,
       }}
     >
-      <div style={{ textAlign: 'center', maxWidth: 640, margin: '0 auto 30px' }}>
-        <Pill tone="accent">PEACE OF MIND</Pill>
-        <h2 style={{ fontSize: 26, fontWeight: 900, margin: '8px 0 6px', color: C.primary }}>
+      <div style={{ textAlign: 'center', maxWidth: 600, margin: '0 auto 24px' }}>
+        <Pill tone="accent">THE SASTIKAA PROMISE</Pill>
+        <h2 style={{ fontSize: 'clamp(19px, 2.4vw, 24px)', fontWeight: 900, margin: '8px 0 5px', color: C.primary }}>
           Why Sivakasi Chooses Sastikaa Mobiles
         </h2>
-        <p style={{ margin: 0, fontSize: 13.5, color: C.muted }}>
-          Our commitment to authentic technology, honest pricing, and friendly after-sales care.
+        <p style={{ margin: 0, fontSize: 13, color: C.muted }}>
+          Authentic technology, transparent pricing, and reliable after-sales care.
         </p>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 24 }}>
-        {points.map((p, i) => (
-          <Reveal key={p.t} delay={i * 80} dir="zoom">
-            <div style={{ display: 'flex', gap: 14 }}>
-              <div style={{ width: 40, height: 40, borderRadius: 12, background: C.tint, color: C.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-                <Icon name={p.icon as IconName} size={20} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: 15, color: C.primary }}>{p.t}</div>
-                <div style={{ fontSize: 12.5, color: C.muted, marginTop: 4, lineHeight: 1.55 }}>{p.s}</div>
-              </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 20 }}>
+        {points.map((p) => (
+          <div key={p.t} style={{ display: 'flex', gap: 12 }}>
+            <div style={{ width: 38, height: 38, borderRadius: 10, background: C.tint, color: C.primary, display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+              <Icon name={p.icon as IconName} size={18} />
             </div>
-          </Reveal>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 14, color: C.text }}>{p.t}</div>
+              <div style={{ fontSize: 12, color: C.muted, marginTop: 3, lineHeight: 1.5 }}>{p.s}</div>
+            </div>
+          </div>
         ))}
       </div>
     </section>
@@ -811,40 +1127,35 @@ function TrustShield() {
 
 function Testimonials() {
   return (
-    <section style={{ padding: '40px 0 0' }}>
-      <Reveal>
-        <SectionHead title="Verified Customer Feedback" sub="Real experiences from buyers across Sivakasi and Sithurajapuram" />
-      </Reveal>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>
-        {TESTIMONIALS.map((t, i) => (
-          <Reveal key={t.name} delay={i * 80} dir="up">
-            <div
-              className="lift"
-              style={{
-                background: '#fff',
-                borderRadius: 22,
-                border: `1px solid ${C.border}`,
-                padding: '22px 20px',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div>
-                <Stars value={5} size={13} />
-                <p style={{ fontSize: 13.5, lineHeight: 1.6, color: C.text, margin: '12px 0 16px', fontStyle: 'italic' }}>
-                  "{t.text}"
-                </p>
-              </div>
-              <div style={{ borderTop: `1px solid ${C.tint2}`, paddingTop: 10 }}>
-                <div style={{ fontWeight: 800, fontSize: 14, color: C.primary }}>{t.name}</div>
-                <div style={{ fontSize: 11.5, color: C.muted, marginTop: 2 }}>{t.meta}</div>
-              </div>
+    <section style={{ padding: '36px 0 0' }}>
+      <SectionHead badge="CUSTOMER STORIES" title="Verified Buyer Feedback" sub="Real experiences from shoppers across Sivakasi and Sithurajapuram" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+        {TESTIMONIALS.map((t) => (
+          <div
+            key={t.name}
+            style={{
+              background: '#fff',
+              borderRadius: 14,
+              border: `1px solid ${C.border}`,
+              padding: '18px 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div>
+              <Stars value={5} size={13} />
+              <p style={{ fontSize: 13, lineHeight: 1.55, color: C.text, margin: '10px 0 14px' }}>
+                "{t.text}"
+              </p>
             </div>
-          </Reveal>
+            <div style={{ borderTop: `1px solid ${C.tint2}`, paddingTop: 10 }}>
+              <div style={{ fontWeight: 800, fontSize: 13.5, color: C.primary }}>{t.name}</div>
+              <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{t.meta}</div>
+            </div>
+          </div>
         ))}
       </div>
     </section>
   );
 }
-

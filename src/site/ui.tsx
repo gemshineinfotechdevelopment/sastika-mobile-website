@@ -54,19 +54,81 @@ export function Btn({
   );
 }
 
-export function SectionHead({ title, sub, action, onAction }: { title: string; sub?: string; action?: string; onAction?: () => void }) {
+export function SectionHead({
+  title,
+  sub,
+  action,
+  onAction,
+  badge,
+}: {
+  title: string;
+  sub?: string;
+  action?: string;
+  onAction?: () => void;
+  badge?: string;
+}) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '0 18px', marginBottom: 14 }}>
-      <div>
-        <h2 style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: -0.4 }}>{title}</h2>
+    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+      <div style={{ minWidth: 0 }}>
+        {badge && (
+          <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: 1.2, color: C.primarySoft, textTransform: 'uppercase', marginBottom: 4 }}>
+            {badge}
+          </div>
+        )}
+        <h2 style={{ margin: 0, fontSize: 'clamp(18px, 2.3vw, 24px)', fontWeight: 800, letterSpacing: -0.4, color: C.text }}>{title}</h2>
         {sub && <p style={{ margin: '3px 0 0', fontSize: 12.5, color: C.muted }}>{sub}</p>}
       </div>
       {action && (
-        <button onClick={onAction} style={{ color: C.primary, fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', gap: 2 }}>
-          {action}
+        <button
+          onClick={onAction}
+          className="tap"
+          style={{
+            color: C.primary,
+            fontWeight: 800,
+            fontSize: 12.5,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            padding: '7px 12px',
+            borderRadius: 10,
+            background: C.tint2,
+            border: `1px solid ${C.border}`,
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            minHeight: 36,
+          }}
+        >
+          <span>{action}</span>
           <Icon name="right" size={14} />
         </button>
       )}
+    </div>
+  );
+}
+
+export function ProductGridSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <div className="product-cards-grid dense">
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          style={{
+            background: '#fff',
+            borderRadius: 14,
+            border: `1px solid ${C.border}`,
+            padding: 12,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          <div className="skeleton-box" style={{ height: 156, width: '100%' }} />
+          <div className="skeleton-box" style={{ height: 12, width: '40%' }} />
+          <div className="skeleton-box" style={{ height: 16, width: '90%' }} />
+          <div className="skeleton-box" style={{ height: 18, width: '55%' }} />
+          <div className="skeleton-box" style={{ height: 38, width: '100%', marginTop: 4 }} />
+        </div>
+      ))}
     </div>
   );
 }

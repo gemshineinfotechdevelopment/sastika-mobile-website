@@ -98,6 +98,10 @@ interface StoreShape {
   setLogo: (logo: string) => void;
 
   serverOnline: boolean;
+  productsLoading: boolean;
+  recentlyViewed: string[];
+  recordView: (id: string) => void;
+  clearRecentlyViewed: () => void;
 
   flashDeal: FlashDealConfig;
   updateFlashDeal: (patch: Partial<FlashDealConfig>) => void;
@@ -297,6 +301,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
   const [serverOnline, setServerOnline] = useState<boolean>(false);
+  const [productsLoading, setProductsLoading] = useState<boolean>(() => getCleanLocalProducts().length === 0);
+  const [recentlyViewed, setRecentlyViewed] = useLocalState<string[]>('recently_viewed', []);
+  const recordView = useCallback(
+    (id: string) => {
+      if (!id || DUMMY_PRODUCT_IDS.has(id)) return;
+      setRecentlyViewed((prev) => {
+        const next = [id, ...prev.filter((x) => x !== id)].slice(0, 10);
+        if (prev.length === next.length && prev.every((v, i) => v === next[i])) return prev;
+        return next;
+      });
+    },
+    [setRecentlyViewed],
+  );
+  const clearRecentlyViewed = useCallback(() => setRecentlyViewed([]), [setRecentlyViewed]);
   const [flashDeal, setFlashDeal] = useLocalState<FlashDealConfig>('flash_deal_v4', DEFAULT_FLASH_DEAL);
   const [settings, setSettings] = useLocalState<Record<string, any>>('settings_v2', DEFAULT_STORE_SETTINGS);
 
@@ -421,10 +439,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           applyTickets(serverTickets);
           applyFlashDeal(serverFlashDeal);
           applySettings(serverSettings);
+          setProductsLoading(false);
         }
       } catch {
         if (mounted) {
           setServerOnline(false);
+          setProductsLoading(false);
         }
       }
     }
@@ -934,6 +954,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLogo,
 
       serverOnline,
+      productsLoading,
+      recentlyViewed,
+      recordView,
+      clearRecentlyViewed,
       settings,
       updateSettings,
 
@@ -968,6 +992,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       logo,
       setLogo,
       serverOnline,
+      productsLoading,
+      recentlyViewed,
+      recordView,
+      clearRecentlyViewed,
       settings,
       updateSettings,
       flashDeal,

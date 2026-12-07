@@ -149,7 +149,7 @@ export default function HomeAppliances() {
   ];
 
   return (
-    <div className="site-page-container" style={{ maxWidth: 1280, margin: '0 auto' }}>
+    <div className="site-page-container">
       {/* Hero Banner */}
       <div
         style={{
@@ -933,15 +933,11 @@ export default function HomeAppliances() {
 
       {/* Product Grid */}
       {filtered.length > 0 ? (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-            gap: 16,
-          }}
-        >
+        <div className="product-cards-grid dense">
           {filtered.slice(0, limit).map((p) => (
-            <ProductCard key={p.id} p={p} />
+            <div key={p.id} style={{ display: 'flex', height: '100%' }}>
+              <ProductCard p={p} />
+            </div>
           ))}
         </div>
       ) : (

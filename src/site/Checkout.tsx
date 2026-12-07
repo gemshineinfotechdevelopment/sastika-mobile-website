@@ -465,11 +465,13 @@ export default function Checkout() {
   if (t.lines.length === 0 && !busy && !paymentSuccessModal) return <Navigate to="/cart" replace />;
 
   return (
-    <div className="site-page-container" style={{ maxWidth: 840, margin: '0 auto', position: 'relative' }}>
+    <div className="site-page-container" style={{ maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
       <PageHead title="Secure Checkout" sub="Encrypted · Sastikaa Protected · Doorstep Delivery Across Tamil Nadu" />
 
-      {/* stepper */}
-      <div style={{ display: 'flex', alignItems: 'center', padding: '10px 22px 18px' }}>
+      <div className="checkout-grid" style={{ marginTop: 12 }}>
+        <div>
+          {/* stepper */}
+          <div style={{ display: 'flex', alignItems: 'center', padding: '8px 6px 18px' }}>
         {STEPS.map((s, i) => (
           <div key={s} style={{ display: 'flex', alignItems: 'center', flex: i < STEPS.length - 1 ? 1 : 0 }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
@@ -502,7 +504,7 @@ export default function Checkout() {
         ))}
       </div>
 
-      <div key={step} style={{ padding: '0 18px', animation: 'fadeUp .4s ease both' }}>
+      <div key={step} style={{ padding: '0 4px', animation: 'fadeUp .3s ease both' }}>
         {step === 0 && (
           <Card title="Customer Account & Contact Information">
             <div style={{ padding: '14px 16px', borderRadius: 14, background: C.successSoft, border: `1.5px solid ${C.success}`, marginBottom: 16 }}>
@@ -810,6 +812,63 @@ export default function Checkout() {
             </Btn>
           )}
         </div>
+      </div>
+        </div>
+
+        {/* Persistent Order Summary Sidebar */}
+        <aside style={{ position: 'sticky', top: 112 }}>
+          <div style={{ background: '#fff', borderRadius: 16, border: `1px solid ${C.border}`, padding: 20 }}>
+            <div style={{ fontWeight: 900, fontSize: 15, marginBottom: 14, color: C.text }}>
+              Order Summary ({t.lines.length} {t.lines.length === 1 ? 'item' : 'items'})
+            </div>
+            <div style={{ display: 'grid', gap: 10, maxHeight: 240, overflowY: 'auto', marginBottom: 14, paddingBottom: 12, borderBottom: `1px solid ${C.tint2}` }}>
+              {t.lines.map(({ product: p, qty }) => (
+                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 13 }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</div>
+                    <div style={{ fontSize: 11.5, color: C.muted }}>Qty: {qty}</div>
+                  </div>
+                  <b style={{ flexShrink: 0 }}>{money(p.price * qty)}</b>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'grid', gap: 7, fontSize: 13 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: C.muted }}>
+                <span>MRP Total</span>
+                <span>{money(t.mrpTotal)}</span>
+              </div>
+              {t.productDiscount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: C.success, fontWeight: 700 }}>
+                  <span>Store Discount</span>
+                  <span>− {money(t.productDiscount)}</span>
+                </div>
+              )}
+              {t.couponDiscount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: C.success, fontWeight: 700 }}>
+                  <span>Coupon ({coupon})</span>
+                  <span>− {money(t.couponDiscount)}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: C.success, fontWeight: 700 }}>
+                <span>Express Delivery</span>
+                <span>FREE</span>
+              </div>
+              {isCod && codFee > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#92400e', fontWeight: 700 }}>
+                  <span>COD Handling Fee</span>
+                  <span>+ {money(codFee)}</span>
+                </div>
+              )}
+            </div>
+            <div style={{ borderTop: `1px dashed ${C.border}`, margin: '12px 0', paddingTop: 12, display: 'flex', justifyContent: 'space-between', fontWeight: 900, fontSize: 18 }}>
+              <span>Total Payable</span>
+              <span style={{ color: C.primary }}>{money(finalPayable)}</span>
+            </div>
+            <div style={{ padding: '9px 12px', borderRadius: 10, background: C.tint2, fontSize: 11.5, color: C.primary, fontWeight: 700 }}>
+              🔒 Protected by 256-bit Razorpay SSL Encryption &amp; Official GST Billing
+            </div>
+          </div>
+        </aside>
       </div>
 
       {/* ========================================================================= */}

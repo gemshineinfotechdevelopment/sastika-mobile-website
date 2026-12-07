@@ -8,10 +8,10 @@ export const C = {
   tint2: '#f0f8f6',
   accent: '#f6c445',
   accentDark: '#d9a521',
-  bg: '#f2f8f7',
+  bg: '#f4f7f7',
   text: '#10211e',
-  muted: '#6a7f7a',
-  border: '#d8e8e4',
+  muted: '#5f736e',
+  border: '#dce8e5',
   danger: '#e5484d',
   dangerSoft: '#fdecec',
   success: '#1f9d6b',
@@ -29,9 +29,9 @@ export const money = (n: number): string => '₹' + Math.round(n).toLocaleString
 
 export const card: CSSProperties = {
   background: '#fff',
-  borderRadius: 18,
+  borderRadius: 14,
   border: `1px solid ${C.border}`,
-  boxShadow: '0 4px 18px rgba(11,74,67,.06)',
+  boxShadow: '0 2px 10px rgba(11,74,67,.05)',
 };
 
 export const discount = (price: number, mrp: number): number =>
