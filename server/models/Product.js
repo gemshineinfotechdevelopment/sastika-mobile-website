@@ -37,6 +37,8 @@ const productSchema = new mongoose.Schema(
     images: [{ type: String }],
     subCategory: { type: String },
     emi: { type: Number },
+    warrantyDays: { type: Number, default: 0 },
+    returnDays: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

@@ -28,6 +28,8 @@ type ApplianceDraft = {
   description: string;
   specs: string;
   reorderAt: string;
+  warrantyDays: string;
+  returnDays: string;
 };
 
 const getFreshDraft = (): ApplianceDraft => ({
@@ -48,6 +50,8 @@ const getFreshDraft = (): ApplianceDraft => ({
   description: '',
   specs: 'Doorstep Free Express Delivery in Sivakasi\n100% Brand Manufacturer Warranty\nEnergy Efficient Inverter Technology',
   reorderAt: '2',
+  warrantyDays: '',
+  returnDays: '',
 });
 
 export default function AdminAppliances() {
@@ -426,6 +430,8 @@ export default function AdminAppliances() {
               price: appPrice,
               mrp: Number(draft.mrp) || appPrice,
               emi: finalEmi,
+              warrantyDays: draft.warrantyDays.trim() !== '' && Number(draft.warrantyDays) > 0 ? Math.floor(Number(draft.warrantyDays)) : 0,
+              returnDays: draft.returnDays.trim() !== '' && Number(draft.returnDays) > 0 ? Math.floor(Number(draft.returnDays)) : 0,
               stock: Number(draft.stock) || 0,
               reorderAt: Number(draft.reorderAt) || 2,
               rating: Number(draft.rating) || 4.8,
@@ -468,6 +474,8 @@ export default function AdminAppliances() {
             description: editing.description || '',
             specs: (editing.specs || []).join('\n'),
             reorderAt: String(editing.reorderAt ?? 2),
+            warrantyDays: editing.warrantyDays && Number(editing.warrantyDays) > 0 ? String(editing.warrantyDays) : '',
+            returnDays: editing.returnDays && Number(editing.returnDays) > 0 ? String(editing.returnDays) : '',
           }}
           submitLabel="Save Changes"
           onClose={closeForm}
@@ -484,6 +492,8 @@ export default function AdminAppliances() {
               price: editAppPrice,
               mrp: Number(draft.mrp) || editAppPrice,
               emi: editFinalEmi,
+              warrantyDays: draft.warrantyDays.trim() !== '' && Number(draft.warrantyDays) > 0 ? Math.floor(Number(draft.warrantyDays)) : 0,
+              returnDays: draft.returnDays.trim() !== '' && Number(draft.returnDays) > 0 ? Math.floor(Number(draft.returnDays)) : 0,
               stock: Number(draft.stock) || 0,
               reorderAt: Number(draft.reorderAt) || 2,
               rating: Number(draft.rating) || 4.8,
@@ -1121,6 +1131,48 @@ function ApplianceFormModal({
             <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: '#f59e0b', fontSize: 16 }}>
               ★
             </span>
+          </div>
+        </FieldRow>
+
+        <FieldRow label="WARRANTY (IN DAYS)">
+          <div style={{ position: 'relative' }}>
+            <input
+              style={{ ...field, paddingRight: 52, fontWeight: 700 }}
+              type="number"
+              min={0}
+              value={d.warrantyDays}
+              onChange={(e) => set('warrantyDays', e.target.value)}
+              placeholder=""
+            />
+            <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.muted, fontWeight: 700 }}>
+              days
+            </span>
+          </div>
+          <div style={{ fontSize: 11, color: Number(d.warrantyDays) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.warrantyDays) > 0 ? 600 : 400 }}>
+            {Number(d.warrantyDays) > 0
+              ? `✓ Storefront will show: ${Math.floor(Number(d.warrantyDays))}-Day Warranty`
+              : 'Leave empty if no warranty (hidden on storefront)'}
+          </div>
+        </FieldRow>
+
+        <FieldRow label="RETURN POLICY (IN DAYS)">
+          <div style={{ position: 'relative' }}>
+            <input
+              style={{ ...field, paddingRight: 52, fontWeight: 700 }}
+              type="number"
+              min={0}
+              value={d.returnDays}
+              onChange={(e) => set('returnDays', e.target.value)}
+              placeholder=""
+            />
+            <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.muted, fontWeight: 700 }}>
+              days
+            </span>
+          </div>
+          <div style={{ fontSize: 11, color: Number(d.returnDays) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.returnDays) > 0 ? 600 : 400 }}>
+            {Number(d.returnDays) > 0
+              ? `✓ Storefront will show: ${Math.floor(Number(d.returnDays))}-Day Return`
+              : 'Leave empty if no return (hidden on storefront)'}
           </div>
         </FieldRow>
 

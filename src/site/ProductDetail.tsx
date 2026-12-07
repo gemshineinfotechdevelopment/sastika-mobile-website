@@ -327,19 +327,45 @@ export default function ProductDetail() {
             </div>
           )}
 
-          {/* 3 Trust Pillars under photo */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginTop: 14 }}>
-            {[
-              { i: 'shield' as const, t: '1-Year Warranty' },
-              { i: 'refresh' as const, t: '7-Day Return' },
+          {/* Trust Pillars under photo (Warranty & Return shown only when configured in Admin) */}
+          {(() => {
+            const warrantyDays = Number(p.warrantyDays) || 0;
+            const returnDays = Number(p.returnDays) || 0;
+            const trustPillars = [
+              ...(warrantyDays > 0 ? [{ i: 'shield' as const, t: `${warrantyDays}-Day Warranty` }] : []),
+              ...(returnDays > 0 ? [{ i: 'refresh' as const, t: `${returnDays}-Day Return` }] : []),
               { i: 'award' as const, t: '100% Genuine' },
-            ].map((b) => (
-              <div key={b.t} style={{ textAlign: 'center', padding: '12px 6px', borderRadius: 14, background: '#fff', border: `1px solid ${C.border}`, fontSize: 11, fontWeight: 800, color: C.primary }}>
-                <Icon name={b.i} size={18} style={{ margin: '0 auto 4px', display: 'block' }} />
-                {b.t}
+            ];
+            return (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${trustPillars.length}, 1fr)`,
+                  gap: 10,
+                  marginTop: 14,
+                }}
+              >
+                {trustPillars.map((b) => (
+                  <div
+                    key={b.t}
+                    style={{
+                      textAlign: 'center',
+                      padding: '12px 6px',
+                      borderRadius: 14,
+                      background: '#fff',
+                      border: `1px solid ${C.border}`,
+                      fontSize: 11,
+                      fontWeight: 800,
+                      color: C.primary,
+                    }}
+                  >
+                    <Icon name={b.i} size={18} style={{ margin: '0 auto 4px', display: 'block' }} />
+                    {b.t}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
 
         {/* Right Column: Details, Specs & Buying Actions */}

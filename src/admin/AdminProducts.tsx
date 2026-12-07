@@ -73,6 +73,8 @@ type Draft = {
   specs: string;
   image: string;
   reorderAt: string;
+  warrantyDays: string;
+  returnDays: string;
 };
 
 const getFreshDraft = (): Draft => ({
@@ -93,6 +95,8 @@ const getFreshDraft = (): Draft => ({
   specs: '',
   image: '',
   reorderAt: '2',
+  warrantyDays: '',
+  returnDays: '',
 });
 
 export default function AdminProducts() {
@@ -323,6 +327,8 @@ export default function AdminProducts() {
             specs: editing.specs.join('\n'),
             image: editing.image || '',
             reorderAt: String(editing.reorderAt ?? 2),
+            warrantyDays: editing.warrantyDays && Number(editing.warrantyDays) > 0 ? String(editing.warrantyDays) : '',
+            returnDays: editing.returnDays && Number(editing.returnDays) > 0 ? String(editing.returnDays) : '',
           }}
           submitLabel="Save Changes"
           onClose={close}
@@ -382,6 +388,8 @@ function toProduct(d: Draft): Omit<Product, 'id'> {
     image: d.image.trim() || undefined,
     storage: d.storage && d.storage.length > 0 ? d.storage : [],
     emi: finalEmi,
+    warrantyDays: d.warrantyDays.trim() !== '' && Number(d.warrantyDays) > 0 ? Math.floor(Number(d.warrantyDays)) : 0,
+    returnDays: d.returnDays.trim() !== '' && Number(d.returnDays) > 0 ? Math.floor(Number(d.returnDays)) : 0,
   };
 }
 
@@ -818,6 +826,48 @@ function ProductForm({
           </div>
           <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>
             Directly controls the star rating shown on the website storefront
+          </div>
+        </FieldRow>
+
+        <FieldRow label="WARRANTY (IN DAYS)">
+          <div style={{ position: 'relative' }}>
+            <input
+              style={{ ...field, paddingRight: 52, fontWeight: 700 }}
+              type="number"
+              min={0}
+              value={d.warrantyDays}
+              onChange={(e) => set('warrantyDays', e.target.value)}
+              placeholder=""
+            />
+            <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.muted, fontWeight: 700 }}>
+              days
+            </span>
+          </div>
+          <div style={{ fontSize: 11, color: Number(d.warrantyDays) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.warrantyDays) > 0 ? 600 : 400 }}>
+            {Number(d.warrantyDays) > 0
+              ? `✓ Storefront will show: ${Math.floor(Number(d.warrantyDays))}-Day Warranty`
+              : 'Leave empty if no warranty (hidden on storefront)'}
+          </div>
+        </FieldRow>
+
+        <FieldRow label="RETURN POLICY (IN DAYS)">
+          <div style={{ position: 'relative' }}>
+            <input
+              style={{ ...field, paddingRight: 52, fontWeight: 700 }}
+              type="number"
+              min={0}
+              value={d.returnDays}
+              onChange={(e) => set('returnDays', e.target.value)}
+              placeholder=""
+            />
+            <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 11, color: C.muted, fontWeight: 700 }}>
+              days
+            </span>
+          </div>
+          <div style={{ fontSize: 11, color: Number(d.returnDays) > 0 ? C.primary : C.muted, marginTop: 4, fontWeight: Number(d.returnDays) > 0 ? 600 : 400 }}>
+            {Number(d.returnDays) > 0
+              ? `✓ Storefront will show: ${Math.floor(Number(d.returnDays))}-Day Return`
+              : 'Leave empty if no return (hidden on storefront)'}
           </div>
         </FieldRow>
 

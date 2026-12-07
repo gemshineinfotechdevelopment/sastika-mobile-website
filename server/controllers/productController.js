@@ -117,6 +117,14 @@ export const createProduct = async (req, res) => {
       rating: Number(body.rating) || 4.5,
       reviews: Number(body.reviews) || 0,
       emi: body.emi !== undefined && body.emi !== null ? Number(body.emi) : undefined,
+      warrantyDays:
+        body.warrantyDays !== undefined && body.warrantyDays !== null && body.warrantyDays !== ''
+          ? Math.max(0, Number(body.warrantyDays) || 0)
+          : 0,
+      returnDays:
+        body.returnDays !== undefined && body.returnDays !== null && body.returnDays !== ''
+          ? Math.max(0, Number(body.returnDays) || 0)
+          : 0,
     };
 
     if (getDbStatus()) {
@@ -134,7 +142,13 @@ export const createProduct = async (req, res) => {
 export const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    const patch = req.body;
+    const patch = { ...req.body };
+    if ('warrantyDays' in patch) {
+      patch.warrantyDays = patch.warrantyDays !== null && patch.warrantyDays !== '' ? Math.max(0, Number(patch.warrantyDays) || 0) : 0;
+    }
+    if ('returnDays' in patch) {
+      patch.returnDays = patch.returnDays !== null && patch.returnDays !== '' ? Math.max(0, Number(patch.returnDays) || 0) : 0;
+    }
 
     if (getDbStatus()) {
       const filter = mongoose.isValidObjectId(id) ? { $or: [{ id }, { _id: id }] } : { id };
