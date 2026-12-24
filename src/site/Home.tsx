@@ -364,6 +364,7 @@ function HeroBannerSection({ onExplore }: { onExplore: () => void }) {
       }}
     >
       <img
+        className="hero-banner-img"
         src={smartLivingBannerImg}
         alt="Upgrade Your Smart Life - Smarter, Faster, Better smartphones and home appliances at Sastikaa Mobiles"
         loading="eager"

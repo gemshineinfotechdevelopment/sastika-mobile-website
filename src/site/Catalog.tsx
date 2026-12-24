@@ -50,9 +50,9 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
   const base = useMemo(
     () =>
       products.filter((p) => {
-        if (dealsOnly || q.trim()) {
-          // Allow deals & global header search across all store products when on /mobiles?deals=1 or ?q=
-          if (kind === 'phones' && (dealsOnly || urlQuery)) return true;
+        if (dealsOnly || q.trim() || urlBrand) {
+          // Allow deals, global search & Popular Brand selection across all store products (phones, accessories, appliances)
+          if (kind === 'phones' && (dealsOnly || urlQuery || urlBrand)) return true;
         }
         if (kind === 'phones') {
           if (phoneType === 'smartphones') return isSmartphone(p.category, p.brand);
@@ -61,7 +61,7 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
         }
         return isAccessory(p.category);
       }),
-    [products, kind, phoneType, dealsOnly, q, urlQuery],
+    [products, kind, phoneType, dealsOnly, q, urlQuery, urlBrand],
   );
 
   const brands = useMemo(() => ['All', ...getUniqueProductBrands(base)], [base]);
@@ -96,6 +96,16 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
     { k: 'rating', label: 'Top Rated' },
   ];
 
+  const selectBrand = (nextBrand: string) => {
+    setBrand(nextBrand);
+    if (urlBrand) {
+      const next = new URLSearchParams(searchParams);
+      if (nextBrand === 'All') next.delete('brand');
+      else next.set('brand', nextBrand);
+      setSearchParams(next, { replace: true });
+    }
+  };
+
   const resetFilters = () => {
     setQ('');
     setBrand('All');
@@ -110,6 +120,8 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
     ? 'Special Offers & Price Drops'
     : urlQuery
     ? `Search Results for "${urlQuery}"`
+    : brand !== 'All' && (urlBrand || phoneType === 'all')
+    ? `${brand} Products`
     : kind === 'phones'
     ? phoneType === 'smartphones'
       ? '5G Android Smartphones'
@@ -137,7 +149,7 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
       >
         <div>
           <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, color: C.primarySoft, textTransform: 'uppercase' }}>
-            {dealsOnly ? 'SASTIKAA EXCLUSIVE DEALS' : kind === 'phones' ? 'SMARTPHONE SHOWROOM' : 'ACCESSORIES & AUDIO'}
+            {dealsOnly ? 'SASTIKAA EXCLUSIVE DEALS' : brand !== 'All' && urlBrand ? `BRAND SHOWROOM • ${brand.toUpperCase()}` : kind === 'phones' ? 'SMARTPHONE SHOWROOM' : 'ACCESSORIES & AUDIO'}
           </div>
           <h1 style={{ margin: '4px 0 8px', fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 900, letterSpacing: -0.5, color: C.text }}>
             {pageTitle}
@@ -218,7 +230,7 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
                     type="button"
                     onClick={() => {
                       setPhoneType(tab.id as typeof phoneType);
-                      setBrand('All');
+                      selectBrand('All');
                     }}
                     style={{
                       textAlign: 'left',
@@ -245,7 +257,7 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
                 <button
                   key={b}
                   type="button"
-                  onClick={() => setBrand(b)}
+                  onClick={() => selectBrand(b)}
                   style={{
                     padding: '6px 11px',
                     borderRadius: 8,
@@ -331,7 +343,7 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
                     type="button"
                     onClick={() => {
                       setPhoneType(tab.id as typeof phoneType);
-                      setBrand('All');
+                      selectBrand('All');
                     }}
                     style={{
                       padding: '8px 14px',
@@ -356,7 +368,7 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
                 <button
                   key={b}
                   type="button"
-                  onClick={() => setBrand(b)}
+                  onClick={() => selectBrand(b)}
                   style={{
                     padding: '7px 14px',
                     borderRadius: 99,

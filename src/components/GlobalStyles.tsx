@@ -117,7 +117,8 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
   .site-mobile-bottom-nav { display: none !important; }
   .pdp-mobile-sticky-bar { display: none !important; }
   .desktop-hide { display: none !important; }
-  .hero-wrapper { width: calc(100% - 56px) !important; max-width: 1384px !important; margin: 18px auto 0 !important; border-radius: 22px !important; overflow: hidden !important; display: block !important; }
+  .hero-wrapper { width: 100% !important; max-width: 100% !important; margin: 0 !important; border-radius: 0 !important; overflow: hidden !important; display: block !important; }
+  .hero-banner-img { width: 100% !important; height: calc(100vh - 138px) !important; height: calc(100dvh - 138px) !important; min-height: 460px !important; max-height: 920px !important; object-fit: cover !important; object-position: center !important; display: block !important; }
   .hero-stage-grid { display: grid !important; grid-template-columns: 1.12fr 0.88fr !important; align-items: center !important; gap: 32px !important; padding: 40px 48px 28px !important; }
   .hero-stage-copy { order: 1 !important; text-align: left !important; align-items: flex-start !important; }
   .hero-stage-visual { order: 2 !important; }
@@ -136,7 +137,8 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
   .categories-grid .category-box-card { width: 100% !important; height: 100% !important; min-height: 150px !important; box-sizing: border-box !important; }
   .brands-showcase-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important; gap: 14px !important; }
   .desktop-footer { padding: 48px 32px 24px !important; }
-  .mobile-carousel-strip { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 18px !important; overflow: visible !important; }
+  .mobile-carousel-strip { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 18px !important; align-items: stretch !important; overflow: visible !important; }
+  .mobile-carousel-strip > * { height: 100% !important; display: flex !important; min-width: 0 !important; }
 }
 
 @media (min-width: 1360px) {
@@ -163,9 +165,8 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
   .categories-grid > * { height: 100% !important; width: 100% !important; min-width: 0 !important; display: flex !important; }
   .categories-grid .category-box-card { width: 100% !important; height: 100% !important; min-height: 136px !important; padding: 14px 10px !important; box-sizing: border-box !important; }
   .categories-grid .category-icon-box { width: 44px !important; height: 44px !important; margin-bottom: 8px !important; }
-  .mobile-carousel-strip { display: flex !important; gap: 12px !important; overflow-x: auto !important; scroll-snap-type: x mandatory !important; padding: 2px 2px 8px !important; scrollbar-width: none !important; }
-  .mobile-carousel-strip::-webkit-scrollbar { display: none !important; }
-  .mobile-carousel-strip > * { flex: 0 0 185px !important; scroll-snap-align: start !important; display: flex !important; }
+  .mobile-carousel-strip { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; align-items: stretch !important; overflow: visible !important; padding: 0 !important; }
+  .mobile-carousel-strip > * { width: 100% !important; min-width: 0 !important; height: 100% !important; display: flex !important; }
   .brands-showcase-grid { display: flex !important; gap: 10px !important; overflow-x: auto !important; padding: 2px 2px 8px !important; scrollbar-width: none !important; }
   .brands-showcase-grid::-webkit-scrollbar { display: none !important; }
   .brands-showcase-grid > * { flex: 0 0 140px !important; }
@@ -194,7 +195,9 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
 @media (max-width: 767px) {
   .categories-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   .product-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
-  .mobile-carousel-strip > * { flex: 0 0 172px !important; }
+  .mobile-carousel-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .product-card-item { padding: 10px !important; }
+  .product-card-art { height: 128px !important; padding: 6px !important; }
 }
 
 .service-booking-card { width: 100%; max-width: 100%; box-sizing: border-box; }

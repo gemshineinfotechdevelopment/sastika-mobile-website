@@ -36,11 +36,12 @@ export default function ProductCard({ p, width, compact }: { p: Product; width?:
   };
 
   return (
-    <Tilt3DCard maxTilt={5} style={{ width: width || '100%', height: '100%', flexShrink: 0 }}>
+    <Tilt3DCard maxTilt={5} style={{ width: width || '100%', height: '100%', minWidth: 0, flexShrink: 0, display: 'flex' }}>
       <div
         className="lift product-card-item"
         style={{
           width: '100%',
+          minWidth: 0,
           height: '100%',
           boxSizing: 'border-box',
           background: '#ffffff',
@@ -51,6 +52,7 @@ export default function ProductCard({ p, width, compact }: { p: Product; width?:
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
+          overflow: 'hidden',
         }}
       >
         {/* Discount Badge with subtle sheen */}
@@ -107,7 +109,7 @@ export default function ProductCard({ p, width, compact }: { p: Product; width?:
         </motion.button>
 
         {/* Card Body -> Navigates to Product Detail */}
-        <div onClick={() => nav(`/product/${p.id}`)} style={{ cursor: 'pointer', flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <div onClick={() => nav(`/product/${p.id}`)} style={{ cursor: 'pointer', flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <div
             ref={artRef}
             className="product-card-art"
@@ -246,7 +248,7 @@ export default function ProductCard({ p, width, compact }: { p: Product; width?:
           )}
 
           {/* Stock Indicator */}
-          <div style={{ minHeight: 18, display: 'flex', alignItems: 'center', marginTop: 6, marginBottom: 10 }}>
+          <div style={{ minHeight: 18, display: 'flex', alignItems: 'center', marginTop: 'auto', paddingTop: 8, marginBottom: 10 }}>
             {p.stock <= p.reorderAt && p.stock > 0 && (
               <span style={{ fontSize: 10.5, color: C.danger, fontWeight: 700 }}>Only {p.stock} left in stock</span>
             )}
