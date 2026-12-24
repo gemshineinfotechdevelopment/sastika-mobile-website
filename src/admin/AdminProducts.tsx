@@ -640,7 +640,7 @@ function ProductForm({
             <option value="smartphones">Smartphones</option>
             <option value="iphones">iPhones</option>
             <option value="accessories">Accessories</option>
-            <option value="home-appliances">Home Appliances</option>
+            {isAppliance(initial.category) && <option value="home-appliances">Home Appliances</option>}
           </select>
         </FieldRow>
 
