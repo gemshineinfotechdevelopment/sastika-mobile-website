@@ -252,15 +252,14 @@ export function Modal({ title, onClose, children, width = 560 }: { title: string
         zIndex: 9999,
         display: 'flex',
         justifyContent: 'center',
-        alignItems: 'flex-start',
-        overflowY: 'auto',
-        WebkitOverflowScrolling: 'touch',
+        alignItems: 'center',
+        overflow: 'hidden',
         background: 'rgba(6, 42, 37, 0.65)',
         backdropFilter: 'blur(4px)',
         WebkitBackdropFilter: 'blur(4px)',
-        padding: 'min(3vh, 20px) 12px',
+        padding: 'clamp(8px, 2vw, 20px)',
         boxSizing: 'border-box',
-        animation: 'fadeIn .2s ease',
+        animation: 'fadeIn .18s ease',
       }}
       onClick={onClose}
     >
@@ -269,16 +268,15 @@ export function Modal({ title, onClose, children, width = 560 }: { title: string
         style={{
           width,
           maxWidth: 'min(96vw, 100%)',
-          maxHeight: 'min(92vh, 920px)',
+          maxHeight: 'calc(100dvh - 24px)',
+          minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
           background: '#fff',
-          borderRadius: 'clamp(16px, 3vw, 22px)',
-          animation: 'bounceIn .3s cubic-bezier(0.16, 1, 0.3, 1)',
+          borderRadius: 'clamp(14px, 3vw, 22px)',
           boxShadow: '0 30px 80px rgba(0,0,0,.35)',
           boxSizing: 'border-box',
           overflow: 'hidden',
-          margin: 'auto 0',
         }}
       >
         <div
@@ -313,12 +311,16 @@ export function Modal({ title, onClose, children, width = 560 }: { title: string
           </button>
         </div>
         <div
+          className="admin-modal-body"
           style={{
             padding: 'clamp(14px, 3vw, 24px)',
             overflowY: 'auto',
+            overflowX: 'hidden',
             WebkitOverflowScrolling: 'touch',
             overscrollBehavior: 'contain',
-            flex: 1,
+            touchAction: 'pan-y',
+            flex: '1 1 auto',
+            minHeight: 0,
           }}
         >
           {children}
@@ -330,10 +332,10 @@ export function Modal({ title, onClose, children, width = 560 }: { title: string
 
 export function FieldRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label style={{ display: 'block' }}>
+    <div style={{ display: 'block', minWidth: 0 }}>
       <div style={{ fontSize: 11.5, fontWeight: 800, color: C.muted, marginBottom: 6, letterSpacing: 0.3 }}>{label}</div>
       {children}
-    </label>
+    </div>
   );
 }
 

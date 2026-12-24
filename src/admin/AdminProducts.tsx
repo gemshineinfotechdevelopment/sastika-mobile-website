@@ -386,7 +386,7 @@ function toProduct(d: Draft): Omit<Product, 'id'> {
     sku: d.sku.trim() || generateSku(d.brand, d.name),
     description: d.description.trim() || 'Genuine product with Sastikaa warranty.',
     image: d.image.trim() || undefined,
-    storage: d.storage && d.storage.length > 0 ? d.storage : [],
+    storage: !isAccessory(d.category) && d.storage && d.storage.length > 0 ? d.storage : [],
     emi: finalEmi,
     warrantyMonths: d.warrantyMonths.trim() !== '' && Number(d.warrantyMonths) > 0 ? Math.floor(Number(d.warrantyMonths)) : 0,
     returnDays: d.returnDays.trim() !== '' && Number(d.returnDays) > 0 ? Math.floor(Number(d.returnDays)) : 0,
@@ -631,6 +631,9 @@ function ProductForm({
               set('category', nextCat);
               if (nextCat === 'iphones' && !d.brand) {
                 set('brand', 'Apple');
+              }
+              if (isAccessory(nextCat)) {
+                set('storage', []);
               }
             }}
           >
@@ -1029,7 +1032,8 @@ function ProductForm({
           </FieldRow>
         </div>
 
-        {/* Storage Variants Section */}
+        {/* Storage Variants Section (Hidden for Accessories) */}
+        {!isAccessory(d.category) && (
         <div style={{ gridColumn: '1 / -1' }}>
           <FieldRow label="STORAGE VARIANTS (Select or add phone storage options)">
             <div style={{ background: C.tint2, border: `1px solid ${C.border}`, borderRadius: 14, padding: 14 }}>
@@ -1106,7 +1110,7 @@ function ProductForm({
               </div>
 
               {/* Custom variant entry */}
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <input
                   style={{ ...field, maxWidth: 220, padding: '7px 11px', fontSize: 12.5 }}
                   value={customStorage}
@@ -1126,6 +1130,7 @@ function ProductForm({
             </div>
           </FieldRow>
         </div>
+        )}
 
         <div style={{ gridColumn: '1 / -1' }}>
           <FieldRow label="KEY SPECS (one per line)">

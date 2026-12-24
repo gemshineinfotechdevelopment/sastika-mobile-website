@@ -417,6 +417,23 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
   gap: 14px;
 }
 
+.admin-modal-body {
+  scrollbar-width: thin;
+  scrollbar-color: #0b4a43 #f1f5f9;
+}
+.admin-modal-body::-webkit-scrollbar {
+  width: 7px !important;
+  display: block !important;
+}
+.admin-modal-body::-webkit-scrollbar-track {
+  background: #f1f5f9 !important;
+  border-radius: 99px !important;
+}
+.admin-modal-body::-webkit-scrollbar-thumb {
+  background: #0b4a43 !important;
+  border-radius: 99px !important;
+}
+
 @media (max-width: 960px) {
   .admin-mobile-only {
     display: flex !important;
