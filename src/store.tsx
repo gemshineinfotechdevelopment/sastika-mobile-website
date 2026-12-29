@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AuthUser, CartLine, FlashDealConfig, FlashDealItem, Order, OrderStatus, Product, Ticket, TicketStatus, UserProfile } from './types';
 import { api } from './api';
 import { apiGetFlashDeal, apiUpdateFlashDeal, apiAddFlashDealItem, apiDeleteFlashDealItem } from './services/api';
@@ -233,6 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const [cart, setCart] = useState<CartLine[]>(getInitialCart);
   const [wishlist, setWishlist] = useState<string[]>(getInitialWishlist);
+  const pendingCreateIdsRef = useRef<Set<string>>(new Set());
   const [coupon, setCoupon] = useLocalState<string>('coupon', '');
   const [orders, setOrders] = useLocalState<Order[]>('orders', getCleanLocalOrders());
   const [tickets, setTickets] = useLocalState<Ticket[]>('tickets', getCleanLocalTickets());
@@ -371,10 +372,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const applyProducts = (serverProducts: any) => {
       const cleanProducts = Array.isArray(serverProducts) ? serverProducts : (serverProducts as any)?.data;
       if (Array.isArray(cleanProducts)) {
-        const filtered = cleanProducts.filter((sp: Product) => !DUMMY_PRODUCT_IDS.has(sp.id));
+        const seenIds = new Set<string>();
+        const seenSkus = new Set<string>();
+        const filtered: Product[] = [];
+        for (const sp of cleanProducts as Product[]) {
+          if (!sp || !sp.id || DUMMY_PRODUCT_IDS.has(sp.id)) continue;
+          const normSku = sp.sku?.trim().toUpperCase();
+          if (seenIds.has(sp.id)) continue;
+          if (normSku && seenSkus.has(normSku)) continue;
+          seenIds.add(sp.id);
+          if (normSku) seenSkus.add(normSku);
+          filtered.push(sp);
+        }
         setProducts((prev) => {
-          const pendingOptimistic = prev.filter((p) => p.id && p.id.startsWith('n') && !filtered.some((sp: Product) => sp.id === p.id));
-          const merged = pendingOptimistic.length > 0 ? [...filtered, ...pendingOptimistic] : filtered;
+          const pendingOptimistic = prev.filter(
+            (p) =>
+              p.id &&
+              pendingCreateIdsRef.current.has(p.id) &&
+              !filtered.some(
+                (sp) =>
+                  sp.id === p.id ||
+                  (sp.sku && p.sku && sp.sku.trim().toUpperCase() === p.sku.trim().toUpperCase()),
+              ),
+          );
+          const merged = pendingOptimistic.length > 0 ? [...pendingOptimistic, ...filtered] : filtered;
           if (prev.length === merged.length && JSON.stringify(prev) === JSON.stringify(merged)) {
             return prev;
           }
@@ -561,16 +582,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const addProduct = useCallback(
     (p: Omit<Product, 'id'>) => {
-      const tempId = 'n' + Date.now().toString(36);
-      const newProduct: Product = { ...p, id: tempId };
+      const permanentId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      const newProduct: Product = { ...p, id: permanentId };
+      pendingCreateIdsRef.current.add(permanentId);
       setProducts((prev) => [newProduct, ...prev]);
 
-      api.createProduct(p).then((created) => {
-        const item = (created as any)?.data || created;
-        if (item && item.id) {
-          setProducts((prev) => prev.map((it) => (it.id === tempId ? item : it)));
-        }
-      }).catch(() => {});
+      api
+        .createProduct(newProduct)
+        .then((created) => {
+          const item = (created as any)?.data || created;
+          if (item && item.id) {
+            setProducts((prev) => {
+              const withoutDupes = prev.filter((it) => it.id !== permanentId && it.id !== item.id);
+              return [item, ...withoutDupes];
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          pendingCreateIdsRef.current.delete(permanentId);
+        });
     },
     [setProducts],
   );

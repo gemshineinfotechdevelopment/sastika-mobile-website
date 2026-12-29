@@ -128,10 +128,18 @@ export const createProduct = async (req, res) => {
     };
 
     if (getDbStatus()) {
+      const existing = await Product.findOne({ $or: [{ id: newId }, { sku: newSku }] });
+      if (existing) {
+        return res.status(200).json({ success: true, data: existing });
+      }
       const created = await Product.create(newProduct);
       return res.status(201).json({ success: true, data: created });
     }
 
+    const existingMem = memoryProducts.find((p) => p.id === newId || (p.sku && p.sku === newSku));
+    if (existingMem) {
+      return res.status(200).json({ success: true, data: existingMem });
+    }
     memoryProducts.unshift(newProduct);
     return res.status(201).json({ success: true, data: newProduct });
   } catch (err) {
