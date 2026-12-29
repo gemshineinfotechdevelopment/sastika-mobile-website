@@ -4,34 +4,14 @@ import { C, money } from '../theme';
 import { useStore } from '../store';
 import Icon from '../components/Icon';
 import ProductArt from '../components/ProductArt';
-import { Btn, PageHead, input } from './ui';
-import { COUPONS, computeTotals } from './pricing';
+import { Btn, PageHead } from './ui';
+import { computeTotals } from './pricing';
 
 export default function Cart() {
   const nav = useNavigate();
-  const { cart, products, getProduct, setQty, removeFromCart, coupon, setCoupon, user } = useStore();
-  const [code, setCode] = useState(coupon);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const { cart, products, getProduct, setQty, removeFromCart, user } = useStore();
   const [leaving, setLeaving] = useState<string | null>(null);
-  const t = computeTotals(cart, products, coupon, getProduct);
-
-  const apply = (overrideCode?: string) => {
-    const clean = (overrideCode ?? code).trim().toUpperCase();
-    setCode(clean);
-    const c = COUPONS[clean];
-    if (c) {
-      setCoupon(clean);
-      setMsg({ ok: true, text: `${clean} applied · you saved ${money(c.amount)}` });
-    } else {
-      setMsg({ ok: false, text: 'Invalid coupon code' });
-    }
-  };
-
-  const clearCoupon = () => {
-    setCoupon('');
-    setCode('');
-    setMsg(null);
-  };
+  const t = computeTotals(cart, products, '', getProduct);
 
   const remove = (id: string) => {
     setLeaving(id);
@@ -175,71 +155,13 @@ export default function Cart() {
           ))}
         </div>
 
-        {/* Right Column: Coupon + Sticky Order Summary */}
+        {/* Right Column: Sticky Order Summary */}
         <div style={{ position: 'sticky', top: 112, display: 'grid', gap: 14 }}>
-          {/* Apply Coupon Card */}
-          <div style={{ padding: 18, borderRadius: 14, background: '#fff', border: `1px solid ${C.border}` }}>
-            <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 7, color: C.text }}>
-              <Icon name="tag" size={16} color={C.primary} />
-              <span>Apply Promo Coupon</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                value={code}
-                onChange={(e) => {
-                  setCode(e.target.value.toUpperCase());
-                  if (msg) setMsg(null);
-                }}
-                onKeyDown={(e) => e.key === 'Enter' && apply()}
-                placeholder="Enter coupon code"
-                style={{ ...input, padding: '10px 12px', fontSize: 13, fontWeight: 700, textTransform: 'uppercase' }}
-              />
-              {coupon ? (
-                <Btn variant="light" onClick={clearCoupon} style={{ padding: '0 14px', fontSize: 12.5, borderRadius: 10 }}>
-                  Remove
-                </Btn>
-              ) : (
-                <Btn onClick={() => apply()} style={{ padding: '0 18px', fontSize: 13, borderRadius: 10 }}>
-                  Apply
-                </Btn>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-              {Object.entries(COUPONS).map(([k, v]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => apply(k)}
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '4px 9px',
-                    borderRadius: 6,
-                    border: `1px dashed ${coupon === k ? C.success : C.primarySoft}`,
-                    background: coupon === k ? C.successSoft : C.tint2,
-                    color: coupon === k ? C.success : C.primary,
-                  }}
-                >
-                  {k} · Save {money(v.amount)}
-                </button>
-              ))}
-            </div>
-
-            {msg && (
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: msg.ok ? C.success : C.danger }}>
-                {msg.ok ? '✓ ' : '⚠ '}
-                {msg.text}
-              </div>
-            )}
-          </div>
-
           {/* Order Price Breakdown */}
           <div style={{ padding: 20, borderRadius: 14, background: '#fff', border: `1px solid ${C.border}` }}>
             <div style={{ fontWeight: 900, fontSize: 15.5, marginBottom: 14, color: C.text }}>Order Price Summary</div>
             <Row label="Items total (MRP)" value={money(t.mrpTotal)} />
             <Row label="Direct store discount" value={`− ${money(t.productDiscount)}`} green />
-            {t.couponDiscount > 0 && <Row label={`Coupon (${coupon})`} value={`− ${money(t.couponDiscount)}`} green />}
             <Row label="Delivery (Sivakasi Express)" value="FREE" green />
 
             <div style={{ borderTop: `1px dashed ${C.border}`, margin: '14px 0' }} />

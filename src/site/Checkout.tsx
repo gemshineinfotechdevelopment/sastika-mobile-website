@@ -48,7 +48,7 @@ export default function Checkout() {
     paymentId: string;
   } | null>(null);
 
-  const t = computeTotals(cart, products, coupon, getProduct);
+  const t = computeTotals(cart, products, '', getProduct);
 
   // Dynamically load Razorpay checkout script
   useEffect(() => {
