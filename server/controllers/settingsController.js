@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS = {
   // Admin Login Credentials
   adminUsername: 'admin@sastikaamobiles.com',
   adminPassword: 'admin123',
+  heroBanners: [],
 };
 
 let memorySettings = { ...DEFAULT_SETTINGS };
@@ -60,6 +61,11 @@ export const updateSettings = async (req, res) => {
     const patch = req.body;
     if (patch.codFee !== undefined) {
       patch.codFee = Math.max(0, Number(patch.codFee) || 0);
+    }
+    if (Array.isArray(patch.heroBanners)) {
+      patch.heroBanners = patch.heroBanners
+        .map((s) => (typeof s === 'string' ? s.trim() : ''))
+        .filter(Boolean);
     }
 
     if (getDbStatus()) {

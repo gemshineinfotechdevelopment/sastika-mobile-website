@@ -521,7 +521,14 @@ export default function SiteLayout() {
           </div>
         </div>
 
-        {/* Tier 1: Brand Logo + Search Bar + Location + Actions */}
+        {/* Tier 1: Brand Logo + Search Bar + Location + Actions (Clean White Bar) */}
+        <div
+          style={{
+            background: '#ffffff',
+            borderBottom: `1px solid ${C.border}`,
+            width: '100%',
+          }}
+        >
         <div
           className="croma-container"
           style={{
@@ -556,25 +563,25 @@ export default function SiteLayout() {
               }}
             />
             <div style={{ lineHeight: 1.15 }}>
-              <div style={{ fontWeight: 900, fontSize: 18, letterSpacing: 0.4, color: '#fff' }}>SASTIKAA MOBILES</div>
-              <div style={{ fontSize: 9.5, letterSpacing: 1.8, color: C.accent, fontWeight: 800, marginTop: 2 }}>
+              <div style={{ fontWeight: 900, fontSize: 18, letterSpacing: 0.4, color: C.primaryDark }}>SASTIKAA MOBILES</div>
+              <div style={{ fontSize: 9.5, letterSpacing: 1.8, color: C.primarySoft, fontWeight: 800, marginTop: 2 }}>
                 SALES &amp; SERVICE • SIVAKASI
               </div>
             </div>
           </div>
 
-          {/* Croma-style Large White Search Bar */}
+          {/* Croma-style Large Search Bar */}
           <div ref={searchWrapRef} style={{ position: 'relative', flex: 1, maxWidth: 560 }}>
             <form
               onSubmit={handleSearchSubmit}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                background: '#ffffff',
+                background: C.tint2,
                 borderRadius: 10,
                 padding: '2px 4px 2px 14px',
-                boxShadow: '0 3px 12px rgba(0,0,0,0.16)',
-                border: '2px solid transparent',
+                boxShadow: '0 2px 10px rgba(11,74,67,0.06)',
+                border: `1.5px solid ${C.border}`,
               }}
             >
               <input
@@ -746,15 +753,15 @@ export default function SiteLayout() {
                 gap: 7,
                 padding: '7px 12px',
                 borderRadius: 10,
-                background: 'rgba(255,255,255,0.1)',
-                border: '1px solid rgba(255,255,255,0.16)',
-                color: '#fff',
+                background: C.tint2,
+                border: `1px solid ${C.border}`,
+                color: C.primaryDark,
                 textAlign: 'left',
               }}
             >
-              <Icon name="pin" size={16} color={C.accent} />
+              <Icon name="pin" size={16} color={C.primary} />
               <div style={{ lineHeight: 1.15 }}>
-                <div style={{ fontSize: 9.5, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>Deliver to</div>
+                <div style={{ fontSize: 9.5, color: C.muted, fontWeight: 600 }}>Deliver to</div>
                 <div style={{ fontSize: 12, fontWeight: 800 }}>Sivakasi {savedPin}</div>
               </div>
             </button>
@@ -770,7 +777,8 @@ export default function SiteLayout() {
                   gap: 8,
                   padding: '6px 12px',
                   borderRadius: 10,
-                  background: '#ffffff',
+                  background: C.tint2,
+                  border: `1px solid ${C.border}`,
                   color: C.primaryDark,
                   height: 40,
                 }}
@@ -803,7 +811,8 @@ export default function SiteLayout() {
                   padding: '0 14px',
                   height: 40,
                   borderRadius: 10,
-                  background: '#ffffff',
+                  background: C.tint2,
+                  border: `1px solid ${C.border}`,
                   color: C.primaryDark,
                   fontSize: 12.5,
                   fontWeight: 800,
@@ -826,14 +835,14 @@ export default function SiteLayout() {
                 width: 40,
                 height: 40,
                 borderRadius: 10,
-                background: 'rgba(255,255,255,0.1)',
-                border: '1px solid rgba(255,255,255,0.16)',
+                background: C.tint2,
+                border: `1px solid ${C.border}`,
                 display: 'grid',
                 placeItems: 'center',
                 position: 'relative',
               }}
             >
-              <Icon name="heart" size={19} color="#fff" />
+              <Icon name="heart" size={19} color={C.primaryDark} />
               {wishlist.length > 0 && (
                 <span
                   style={{
@@ -850,7 +859,7 @@ export default function SiteLayout() {
                     display: 'grid',
                     placeItems: 'center',
                     padding: '0 3px',
-                    border: '2px solid #06332e',
+                    border: '2px solid #ffffff',
                   }}
                 >
                   {wishlist.length}
@@ -913,6 +922,7 @@ export default function SiteLayout() {
               {totals.payable > 0 && <span style={{ fontWeight: 900 }}>• {money(totals.payable)}</span>}
             </motion.button>
           </div>
+        </div>
         </div>
 
         {/* Tier 2: Croma-style Primary Navigation Bar */}

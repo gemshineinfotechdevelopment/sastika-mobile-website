@@ -28,6 +28,8 @@ interface Cfg {
   // Admin Credentials
   adminUsername: string;
   adminPassword: string;
+  // Homepage Main Banners
+  heroBanners: string[];
 }
 
 const DEFAULT: Cfg = {
@@ -53,10 +55,12 @@ const DEFAULT: Cfg = {
   // Admin Credentials Defaults
   adminUsername: 'admin@sastikaamobiles.com',
   adminPassword: 'admin123',
+  heroBanners: [],
 };
 
 export default function Settings() {
   const [showAdminPass, setShowAdminPass] = useState(false);
+  const [bannerUrlInput, setBannerUrlInput] = useState('');
   const [cfg, setCfg] = useState<Cfg>(() => {
     try {
       const raw = localStorage.getItem('sastika:settings');
@@ -93,6 +97,7 @@ export default function Settings() {
               salesRepPhone: res.data.salesRepPhone || prev.salesRepPhone,
               adminUsername: res.data.adminUsername || prev.adminUsername,
               adminPassword: res.data.adminPassword || prev.adminPassword,
+              heroBanners: Array.isArray(res.data.heroBanners) ? res.data.heroBanners : prev.heroBanners,
             };
             localStorage.setItem('sastika:settings', JSON.stringify(merged));
             return merged;
@@ -120,6 +125,78 @@ export default function Settings() {
       return next;
     });
     setDirty(true);
+  };
+
+  const compressBannerFile = (file: File): Promise<string> =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === 'string' ? reader.result : '';
+        if (!result || file.size <= 700 * 1024) {
+          resolve(result);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1920;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(result);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/webp', 0.88));
+        };
+        img.onerror = () => resolve(result);
+        img.src = result;
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+
+  const updateHeroBanners = async (nextBanners: string[]) => {
+    set('heroBanners', nextBanners);
+    try {
+      await api.updateSettings({ heroBanners: nextBanners });
+      setSaved(true);
+      setDirty(false);
+    } catch {
+      /* saved in localStorage; Save Configuration button will retry server sync */
+    }
+  };
+
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+    e.target.value = '';
+    if (files.length === 0) return;
+    const uploaded = (await Promise.all(files.map(compressBannerFile))).filter(Boolean);
+    if (uploaded.length > 0) {
+      await updateHeroBanners([...(cfg.heroBanners || []), ...uploaded]);
+    }
+  };
+
+  const addBannerUrl = async () => {
+    const clean = bannerUrlInput.trim();
+    if (!clean) return;
+    await updateHeroBanners([...(cfg.heroBanners || []), clean]);
+    setBannerUrlInput('');
+  };
+
+  const moveBanner = async (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    const list = [...(cfg.heroBanners || [])];
+    if (target < 0 || target >= list.length) return;
+    [list[idx], list[target]] = [list[target], list[idx]];
+    await updateHeroBanners(list);
+  };
+
+  const removeBanner = async (idx: number) => {
+    const list = (cfg.heroBanners || []).filter((_, i) => i !== idx);
+    await updateHeroBanners(list);
   };
 
   const save = async () => {
@@ -251,6 +328,117 @@ export default function Settings() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Homepage Main Banner Manager (Desktop & Mobile Slider) */}
+        <div style={{ ...panel, animation: 'fadeUp .5s ease .09s both', border: `1.5px solid ${C.border}` }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 18, color: C.text }}>Homepage Main Banners</div>
+              <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2 }}>
+                Add 1 or more banner images for the homepage main screen. When 2+ banners are added, they rotate automatically every 3 seconds.
+              </div>
+            </div>
+            <Tag tone={cfg.heroBanners.length > 1 ? 'green' : 'amber'}>
+              {cfg.heroBanners.length > 1
+                ? `${cfg.heroBanners.length} Banners • 3s Auto Slide`
+                : cfg.heroBanners.length === 1
+                ? '1 Custom Banner'
+                : 'Using Default Banner'}
+            </Tag>
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '10px 16px',
+                borderRadius: 10,
+                background: C.primary,
+                color: '#fff',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <span>📁 Upload Banner Image(s)</span>
+              <input type="file" accept="image/*" multiple onChange={handleBannerUpload} style={{ display: 'none' }} />
+            </label>
+
+            <div style={{ display: 'flex', gap: 8, flex: '1 1 280px', minWidth: 0 }}>
+              <input
+                style={{ ...field, flex: 1, minWidth: 0 }}
+                value={bannerUrlInput}
+                onChange={(e) => setBannerUrlInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addBannerUrl();
+                  }
+                }}
+                placeholder="Or paste banner image URL (https://...)"
+              />
+              <AButton variant="soft" onClick={addBannerUrl}>
+                + Add URL
+              </AButton>
+            </div>
+          </div>
+
+          {cfg.heroBanners.length > 0 ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
+              {cfg.heroBanners.map((bannerSrc, idx) => (
+                <div
+                  key={`${idx}-${bannerSrc.slice(0, 32)}`}
+                  style={{
+                    border: `1px solid ${C.border}`,
+                    borderRadius: 12,
+                    overflow: 'hidden',
+                    background: C.tint2,
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ height: 120, background: '#06332e', overflow: 'hidden', position: 'relative' }}>
+                    <img src={bannerSrc} alt={`Banner ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 8,
+                        left: 8,
+                        background: 'rgba(6,51,46,0.88)',
+                        color: C.accent,
+                        fontSize: 10.5,
+                        fontWeight: 800,
+                        padding: '3px 8px',
+                        borderRadius: 99,
+                      }}
+                    >
+                      Slide #{idx + 1}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', gap: 6, background: '#fff' }}>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      <AButton small variant="ghost" disabled={idx === 0} onClick={() => moveBanner(idx, -1)}>
+                        ←
+                      </AButton>
+                      <AButton small variant="ghost" disabled={idx === cfg.heroBanners.length - 1} onClick={() => moveBanner(idx, 1)}>
+                        →
+                      </AButton>
+                    </div>
+                    <AButton small variant="danger" onClick={() => removeBanner(idx)}>
+                      Remove
+                    </AButton>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ padding: '14px 16px', borderRadius: 12, background: C.tint2, border: `1px dashed ${C.border}`, fontSize: 12.5, color: C.muted }}>
+              No custom banners added yet — website displays the built-in <b>Smart Living</b> banner. Upload or paste image URLs above to show custom banners on the homepage.
+            </div>
+          )}
         </div>
 
         {/* Row 2: Store Details & Tax Profile */}

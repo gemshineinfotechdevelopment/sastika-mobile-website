@@ -28,6 +28,8 @@ const settingsSchema = new mongoose.Schema(
     // Admin Login Credentials
     adminUsername: { type: String, default: 'admin@sastikamobiles.com' },
     adminPassword: { type: String, default: 'admin123' },
+    // Homepage Promotional Hero Banners
+    heroBanners: { type: [String], default: [] },
   },
   { timestamps: true }
 );

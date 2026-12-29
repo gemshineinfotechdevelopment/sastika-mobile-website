@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getUniqueProductBrands, TESTIMONIALS } from '../data';
 import { C, discount, money } from '../theme';
 import { useStore } from '../store';
@@ -15,7 +15,7 @@ import smartLivingBannerImg from '../assets/smart-living-banner.png';
 
 export default function Home() {
   const nav = useNavigate();
-  const { products, productsLoading, addToCart, flashDeal, recentlyViewed, clearRecentlyViewed } = useStore();
+  const { products, productsLoading, addToCart, flashDeal, recentlyViewed, clearRecentlyViewed, settings } = useStore();
 
   const phones = useMemo(
     () => products.filter((p) => isSmartphone(p.category, p.brand) || isIPhone(p.category, p.brand)),
@@ -52,6 +52,13 @@ export default function Home() {
     [recentlyViewed, products],
   );
 
+  const heroBanners = useMemo(() => {
+    const raw = Array.isArray(settings?.heroBanners)
+      ? settings.heroBanners.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
+      : [];
+    return raw.length > 0 ? raw : [smartLivingBannerImg];
+  }, [settings?.heroBanners]);
+
   const brandList = useMemo(() => getUniqueProductBrands(products), [products]);
   const marqueeBrands = useMemo(() => {
     if (brandList.length === 0) return [];
@@ -70,8 +77,8 @@ export default function Home() {
 
   return (
     <div style={{ paddingBottom: 32 }}>
-      {/* Smart Living Emerald & Gold Hero Banner (Desktop & Mobile) */}
-      <HeroBannerSection onExplore={() => nav('/mobiles')} />
+      {/* Smart Living / Admin Configured Main Banner(s) (Desktop & Mobile) */}
+      <HeroBannerSection banners={heroBanners} onExplore={() => nav('/mobiles')} />
 
       {/* Main Content Shell (max-width 1440px on desktop) */}
       <div className="site-page-container">
@@ -341,11 +348,25 @@ export default function Home() {
 
 /* -------------------------------- HERO BANNER -------------------------------- */
 
-function HeroBannerSection({ onExplore }: { onExplore: () => void }) {
+function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplore: () => void }) {
+  const [idx, setIdx] = useState(0);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const safeIdx = banners.length > 0 ? idx % banners.length : 0;
+
+  useEffect(() => {
+    if (banners.length <= 1) return;
+    const t = window.setInterval(() => {
+      setIdx((prev) => (prev + 1) % banners.length);
+    }, 3000);
+    return () => window.clearInterval(t);
+  }, [banners.length]);
+
+  const currentSrc = banners[safeIdx] || smartLivingBannerImg;
+
   return (
     <section
       className="hero-wrapper"
-      aria-label="Upgrade Your Smart Life promotional banner"
+      aria-label="Homepage main promotional banner"
       role="link"
       tabIndex={0}
       onClick={onExplore}
@@ -355,6 +376,16 @@ function HeroBannerSection({ onExplore }: { onExplore: () => void }) {
           onExplore();
         }
       }}
+      onTouchStart={(e) => {
+        if (e.touches[0]) setTouchStartX(e.touches[0].clientX);
+      }}
+      onTouchEnd={(e) => {
+        if (touchStartX === null || banners.length <= 1) return;
+        const dx = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+        if (dx > 40) setIdx((prev) => (prev - 1 + banners.length) % banners.length);
+        else if (dx < -40) setIdx((prev) => (prev + 1) % banners.length);
+        setTouchStartX(null);
+      }}
       style={{
         position: 'relative',
         overflow: 'hidden',
@@ -363,18 +394,116 @@ function HeroBannerSection({ onExplore }: { onExplore: () => void }) {
         boxShadow: '0 14px 34px rgba(11,74,67,0.18)',
       }}
     >
-      <img
-        className="hero-banner-img"
-        src={smartLivingBannerImg}
-        alt="Upgrade Your Smart Life - Smarter, Faster, Better smartphones and home appliances at Sastikaa Mobiles"
-        loading="eager"
-        decoding="sync"
-        style={{
-          width: '100%',
-          height: 'auto',
-          display: 'block',
-        }}
-      />
+      <AnimatePresence mode="wait">
+        <motion.img
+          key={`${safeIdx}-${currentSrc.slice(0, 48)}`}
+          className="hero-banner-img"
+          src={currentSrc}
+          alt={`Sastikaa Mobiles promotional banner ${safeIdx + 1}`}
+          loading="eager"
+          decoding="sync"
+          initial={banners.length > 1 ? { opacity: 0.35 } : false}
+          animate={{ opacity: 1 }}
+          exit={banners.length > 1 ? { opacity: 0.35 } : undefined}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          style={{
+            width: '100%',
+            height: 'auto',
+            display: 'block',
+          }}
+        />
+      </AnimatePresence>
+
+      {banners.length > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous banner"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((prev) => (prev - 1 + banners.length) % banners.length);
+            }}
+            style={{
+              position: 'absolute',
+              left: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              width: 36,
+              height: 36,
+              borderRadius: 99,
+              background: 'rgba(6, 51, 46, 0.65)',
+              color: '#fff',
+              display: 'grid',
+              placeItems: 'center',
+              border: '1px solid rgba(255,255,255,0.28)',
+              zIndex: 4,
+            }}
+          >
+            <Icon name="left" size={16} />
+          </button>
+
+          <button
+            type="button"
+            aria-label="Next banner"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIdx((prev) => (prev + 1) % banners.length);
+            }}
+            style={{
+              position: 'absolute',
+              right: 12,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              width: 36,
+              height: 36,
+              borderRadius: 99,
+              background: 'rgba(6, 51, 46, 0.65)',
+              color: '#fff',
+              display: 'grid',
+              placeItems: 'center',
+              border: '1px solid rgba(255,255,255,0.28)',
+              zIndex: 4,
+            }}
+          >
+            <Icon name="right" size={16} />
+          </button>
+
+          <div
+            style={{
+              position: 'absolute',
+              bottom: 12,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              display: 'flex',
+              gap: 7,
+              padding: '5px 10px',
+              borderRadius: 99,
+              background: 'rgba(6, 51, 46, 0.55)',
+              backdropFilter: 'blur(6px)',
+              zIndex: 4,
+            }}
+          >
+            {banners.map((_, bIdx) => (
+              <button
+                key={bIdx}
+                type="button"
+                aria-label={`Show banner ${bIdx + 1}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIdx(bIdx);
+                }}
+                style={{
+                  width: safeIdx === bIdx ? 22 : 8,
+                  height: 8,
+                  borderRadius: 99,
+                  background: safeIdx === bIdx ? C.accent : 'rgba(255,255,255,0.45)',
+                  transition: 'all .25s ease',
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </section>
   );
 }

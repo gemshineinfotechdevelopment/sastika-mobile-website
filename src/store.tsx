@@ -140,6 +140,7 @@ const DEFAULT_STORE_SETTINGS: Record<string, any> = {
   salesRepName: 'M. Karthi',
   salesRepPhone: '+91 98401 23456',
   adminUsername: 'admin@sastikaamobiles.com',
+  heroBanners: [],
 };
 
 const DUMMY_PRODUCT_IDS = new Set([
