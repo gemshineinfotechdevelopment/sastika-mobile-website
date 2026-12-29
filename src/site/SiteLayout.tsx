@@ -214,7 +214,7 @@ export default function SiteLayout() {
                   e.currentTarget.src = logoImg;
                 }}
                 alt="Sastikaa Mobiles"
-                style={{ width: 34, height: 34, borderRadius: '50%', border: '1.5px solid #d4af37', background: '#fff', objectFit: 'cover', flexShrink: 0 }}
+                style={{ width: 36, height: 36, borderRadius: '50%', border: '1.5px solid #d4af37', background: '#fff', objectFit: 'contain', padding: 2, flexShrink: 0 }}
               />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 900, fontSize: 13.5, letterSpacing: 0.3, lineHeight: 1.1, color: '#fff', whiteSpace: 'nowrap' }}>
@@ -553,10 +553,11 @@ export default function SiteLayout() {
               }}
               alt="Sastikaa Mobiles Logo"
               style={{
-                width: 44,
-                height: 44,
+                width: 48,
+                height: 48,
                 borderRadius: '50%',
-                objectFit: 'cover',
+                objectFit: 'contain',
+                padding: 2,
                 border: '2px solid #d4af37',
                 background: '#fff',
                 flexShrink: 0,
@@ -1156,7 +1157,7 @@ export default function SiteLayout() {
                   e.currentTarget.src = logoImg;
                 }}
                 alt="Sastikaa Mobiles"
-                style={{ width: 46, height: 46, borderRadius: '50%', objectFit: 'cover', border: '2px solid #d4af37', background: '#fff' }}
+                style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'contain', padding: 2, border: '2px solid #d4af37', background: '#fff' }}
               />
               <div>
                 <div style={{ fontWeight: 900, fontSize: 17, color: '#fff' }}>{settings?.business || 'Sastikaa Mobiles'}</div>

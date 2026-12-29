@@ -11,7 +11,7 @@ import { CountUp, FillBar, Marquee, ParallaxLayer, StaggerGrid, StaggerItem, Til
 import { Btn, Pill, ProductGridSkeleton, SectionHead, Stars } from './ui';
 import ProductCard from './ProductCard';
 import type { FlashDealConfig } from '../types';
-import smartLivingBannerImg from '../assets/smart-living-banner.png';
+import sastikaBannerVideo from '../assets/sastika-banner.mp4';
 
 export default function Home() {
   const nav = useNavigate();
@@ -53,10 +53,9 @@ export default function Home() {
   );
 
   const heroBanners = useMemo(() => {
-    const raw = Array.isArray(settings?.heroBanners)
+    return Array.isArray(settings?.heroBanners)
       ? settings.heroBanners.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
       : [];
-    return raw.length > 0 ? raw : [smartLivingBannerImg];
   }, [settings?.heroBanners]);
 
   const brandList = useMemo(() => getUniqueProductBrands(products), [products]);
@@ -361,7 +360,7 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
     return () => window.clearInterval(t);
   }, [banners.length]);
 
-  const currentSrc = banners[safeIdx] || smartLivingBannerImg;
+  const currentSrc = banners[safeIdx] || '';
 
   return (
     <section
@@ -394,25 +393,43 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
         boxShadow: '0 14px 34px rgba(11,74,67,0.18)',
       }}
     >
-      <AnimatePresence mode="wait">
-        <motion.img
-          key={`${safeIdx}-${currentSrc.slice(0, 48)}`}
+      {banners.length === 0 ? (
+        <video
           className="hero-banner-img"
-          src={currentSrc}
-          alt={`Sastikaa Mobiles promotional banner ${safeIdx + 1}`}
-          loading="eager"
-          decoding="sync"
-          initial={banners.length > 1 ? { opacity: 0.35 } : false}
-          animate={{ opacity: 1 }}
-          exit={banners.length > 1 ? { opacity: 0.35 } : undefined}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
+          src={sastikaBannerVideo}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
           style={{
             width: '100%',
             height: 'auto',
             display: 'block',
+            objectFit: 'cover',
           }}
         />
-      </AnimatePresence>
+      ) : (
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={`${safeIdx}-${currentSrc.slice(0, 48)}`}
+            className="hero-banner-img"
+            src={currentSrc}
+            alt={`Sastikaa Mobiles promotional banner ${safeIdx + 1}`}
+            loading="eager"
+            decoding="sync"
+            initial={banners.length > 1 ? { opacity: 0.35 } : false}
+            animate={{ opacity: 1 }}
+            exit={banners.length > 1 ? { opacity: 0.35 } : undefined}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            style={{
+              width: '100%',
+              height: 'auto',
+              display: 'block',
+            }}
+          />
+        </AnimatePresence>
+      )}
 
       {banners.length > 1 && (
         <>
