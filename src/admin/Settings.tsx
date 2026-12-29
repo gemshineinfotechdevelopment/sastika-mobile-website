@@ -403,7 +403,7 @@ export default function Settings() {
             }}
           >
             <div>
-              <strong>Recommended Banner Size:</strong> Length (Width) <b>1920 px</b> &times; Height <b>900 – 1080 px</b> (or <b>1600 &times; 900 px</b>, <b>16:9</b> landscape)
+              <strong>Recommended Banner Size:</strong> <b>1920 &times; 660 px</b> (Width / Length: <b>1920 px</b> &times; Height: <b>660 px</b>)
             </div>
             <span style={{ fontSize: 11, fontWeight: 700, color: C.primarySoft }}>
               PNG / JPG / WebP • Auto-fits banner frame cleanly
