@@ -348,7 +348,7 @@ export default function Settings() {
             </Tag>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
             <label
               style={{
                 display: 'inline-flex',
@@ -386,6 +386,30 @@ export default function Settings() {
             </div>
           </div>
 
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 8,
+              padding: '9px 12px',
+              marginBottom: 16,
+              borderRadius: 10,
+              background: C.tint2,
+              border: `1px solid ${C.border}`,
+              fontSize: 12,
+              color: C.primaryDark,
+            }}
+          >
+            <div>
+              <strong>Recommended Banner Size:</strong> Length (Width) <b>1920 px</b> &times; Height <b>900 – 1080 px</b> (or <b>1600 &times; 900 px</b>, <b>16:9</b> landscape)
+            </div>
+            <span style={{ fontSize: 11, fontWeight: 700, color: C.primarySoft }}>
+              PNG / JPG / WebP • Auto-fits banner frame cleanly
+            </span>
+          </div>
+
           {cfg.heroBanners.length > 0 ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
               {cfg.heroBanners.map((bannerSrc, idx) => (
@@ -401,7 +425,7 @@ export default function Settings() {
                   }}
                 >
                   <div style={{ height: 120, background: '#06332e', overflow: 'hidden', position: 'relative' }}>
-                    <img src={bannerSrc} alt={`Banner ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    <img src={bannerSrc} alt={`Banner ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
                     <span
                       style={{
                         position: 'absolute',
