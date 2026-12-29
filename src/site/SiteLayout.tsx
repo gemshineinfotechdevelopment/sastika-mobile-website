@@ -190,23 +190,24 @@ export default function SiteLayout() {
             width: '100%',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1, overflow: 'hidden' }}>
             <button
               onClick={() => setDrawer(true)}
               style={{
                 color: '#fff',
-                minWidth: 44,
-                minHeight: 44,
+                minWidth: 40,
+                minHeight: 40,
                 display: 'grid',
                 placeItems: 'center',
                 borderRadius: 10,
                 background: 'rgba(255,255,255,0.08)',
+                flexShrink: 0,
               }}
               aria-label="Open menu"
             >
               <Icon name="menu" size={22} />
             </button>
-            <div onClick={() => nav('/')} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minWidth: 0 }}>
+            <div onClick={() => nav('/')} style={{ display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer', minWidth: 0 }}>
               <img
                 src={logo || logoImg}
                 onError={(e) => {
@@ -220,8 +221,8 @@ export default function SiteLayout() {
                 <div style={{ fontWeight: 900, fontSize: 13.5, letterSpacing: 0.3, lineHeight: 1.1, color: '#fff', whiteSpace: 'nowrap' }}>
                   SASTIKAA
                 </div>
-                <div style={{ fontSize: 8.5, letterSpacing: 1.2, color: C.accent, fontWeight: 800, whiteSpace: 'nowrap' }}>
-                  MOBILES • SIVAKASI
+                <div style={{ fontSize: 9, letterSpacing: 1.4, color: C.accent, fontWeight: 800, whiteSpace: 'nowrap' }}>
+                  MOBILES
                 </div>
               </div>
             </div>
