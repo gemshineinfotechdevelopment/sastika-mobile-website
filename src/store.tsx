@@ -237,7 +237,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useLocalState<Order[]>('orders', getCleanLocalOrders());
   const [tickets, setTickets] = useLocalState<Ticket[]>('tickets', getCleanLocalTickets());
   // Robust logo state: discard any stale dev paths (/src/...) from localStorage
-  const getInitialLogo = (): string => defaultLogo;
+  const getInitialLogo = (): string => {
+    try {
+      const raw = localStorage.getItem('sastika:logo');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed === 'string' && parsed.trim() && !parsed.startsWith('/src/')) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return defaultLogo;
+  };
 
   const [logo, setLogoState] = useState<string>(getInitialLogo);
 
@@ -252,8 +263,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.removeItem('sastika:logo');
-      setLogoState(defaultLogo);
+      const raw = localStorage.getItem('sastika:logo');
+      if (raw && (raw.includes('/src/') || raw.includes('undefined') || raw.includes('/logo.png'))) {
+        localStorage.removeItem('sastika:logo');
+        setLogoState(defaultLogo);
+      }
     } catch {}
   }, []);
   useEffect(() => {

@@ -267,7 +267,7 @@ export default function Settings() {
                     overflow: 'hidden',
                   }}
                 >
-                  <img src={defaultLogo} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = defaultLogo; }} alt="Sastikaa Mobiles" style={{ width: 62, height: 62, objectFit: 'contain', padding: 3 }} />
+                  <img src={defaultLogo} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = defaultLogo; }} alt="Sastikaa Mobiles" style={{ width: 58, height: 58, objectFit: 'cover' }} />
                 </div>
                 <div style={{ fontSize: 11, fontWeight: 700, color: C.primaryDark }}>Current Icon</div>
               </div>
@@ -336,7 +336,7 @@ export default function Settings() {
             <div>
               <div style={{ fontWeight: 800, fontSize: 18, color: C.text }}>Homepage Main Banners</div>
               <div style={{ fontSize: 12.5, color: C.muted, marginTop: 2 }}>
-                Add 1 or more banner images for the homepage main screen. When 2+ banners are added, they rotate automatically every 3 seconds. If none are added, the default promotional video plays.
+                Add 1 or more banner images for the homepage main screen. When 2+ banners are added, they rotate automatically every 3 seconds.
               </div>
             </div>
             <Tag tone={cfg.heroBanners.length > 1 ? 'green' : 'amber'}>
@@ -344,7 +344,7 @@ export default function Settings() {
                 ? `${cfg.heroBanners.length} Banners • 3s Auto Slide`
                 : cfg.heroBanners.length === 1
                 ? '1 Custom Banner'
-                : 'Using Default Video'}
+                : 'Using Default Banner'}
             </Tag>
           </div>
 
@@ -436,7 +436,7 @@ export default function Settings() {
             </div>
           ) : (
             <div style={{ padding: '14px 16px', borderRadius: 12, background: C.tint2, border: `1px dashed ${C.border}`, fontSize: 12.5, color: C.muted }}>
-              No custom banners added yet — the homepage displays the built-in promotional banner video automatically. Upload or paste image URLs above to show custom image banners instead.
+              No custom banners added yet — website displays the built-in <b>Smart Living</b> banner. Upload or paste image URLs above to show custom banners on the homepage.
             </div>
           )}
         </div>
