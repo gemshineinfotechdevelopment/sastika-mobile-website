@@ -11,7 +11,7 @@ import { CountUp, FillBar, Marquee, ParallaxLayer, StaggerGrid, StaggerItem, Til
 import { Btn, Pill, ProductGridSkeleton, SectionHead, Stars } from './ui';
 import ProductCard from './ProductCard';
 import type { FlashDealConfig } from '../types';
-import sastikaBannerVideo from '../assets/sastika-banner.mp4';
+import smartLivingBannerImg from '../assets/smart-living-banner.png';
 
 export default function Home() {
   const nav = useNavigate();
@@ -53,9 +53,10 @@ export default function Home() {
   );
 
   const heroBanners = useMemo(() => {
-    return Array.isArray(settings?.heroBanners)
+    const raw = Array.isArray(settings?.heroBanners)
       ? settings.heroBanners.filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
       : [];
+    return raw.length > 0 ? raw : [smartLivingBannerImg];
   }, [settings?.heroBanners]);
 
   const brandList = useMemo(() => getUniqueProductBrands(products), [products]);
@@ -360,7 +361,7 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
     return () => window.clearInterval(t);
   }, [banners.length]);
 
-  const currentSrc = banners[safeIdx] || '';
+  const currentSrc = banners[safeIdx] || smartLivingBannerImg;
 
   return (
     <section
@@ -393,59 +394,25 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
         boxShadow: '0 14px 34px rgba(11,74,67,0.18)',
       }}
     >
-      {banners.length === 0 ? (
-        <>
-          <video
-            className="hero-banner-img hero-banner-video"
-            src={sastikaBannerVideo}
-            autoPlay
-            muted
-            playsInline
-            preload="auto"
-            disablePictureInPicture
-            disableRemotePlayback
-            controls={false}
-            controlsList="nodownload nofullscreen noremoteplayback noplaybackrate"
-            tabIndex={-1}
-            aria-hidden="true"
-            onEnded={(e) => {
-              const v = e.currentTarget;
-              v.pause();
-              if (!isNaN(v.duration) && v.duration > 0) {
-                v.currentTime = v.duration;
-              }
-            }}
-            style={{
-              width: '100%',
-              height: 'auto',
-              display: 'block',
-              objectFit: 'cover',
-              pointerEvents: 'none',
-            }}
-          />
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 2 }} />
-        </>
-      ) : (
-        <AnimatePresence mode="wait">
-          <motion.img
-            key={`${safeIdx}-${currentSrc.slice(0, 48)}`}
-            className="hero-banner-img"
-            src={currentSrc}
-            alt={`Sastikaa Mobiles promotional banner ${safeIdx + 1}`}
-            loading="eager"
-            decoding="sync"
-            initial={banners.length > 1 ? { opacity: 0.35 } : false}
-            animate={{ opacity: 1 }}
-            exit={banners.length > 1 ? { opacity: 0.35 } : undefined}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-            style={{
-              width: '100%',
-              height: 'auto',
-              display: 'block',
-            }}
-          />
-        </AnimatePresence>
-      )}
+      <AnimatePresence mode="wait">
+        <motion.img
+          key={`${safeIdx}-${currentSrc.slice(0, 48)}`}
+          className="hero-banner-img"
+          src={currentSrc}
+          alt={`Sastikaa Mobiles promotional banner ${safeIdx + 1}`}
+          loading="eager"
+          decoding="sync"
+          initial={banners.length > 1 ? { opacity: 0.35 } : false}
+          animate={{ opacity: 1 }}
+          exit={banners.length > 1 ? { opacity: 0.35 } : undefined}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          style={{
+            width: '100%',
+            height: 'auto',
+            display: 'block',
+          }}
+        />
+      </AnimatePresence>
 
       {banners.length > 1 && (
         <>
@@ -882,7 +849,7 @@ function Spotlight({ onBuy }: { onBuy: (id: string) => void }) {
   const highlightSpecs = p.specs?.slice(0, 4) || ['5G Enabled', 'Manufacturer Warranty', 'Genuine Sealed Box', 'Fast Express Delivery'];
 
   return (
-    <section style={{ padding: '36px 0 0' }}>
+    <section style={{ padding: '32px 0 0' }}>
       <div
         className="spotlight-card"
         style={{
@@ -891,47 +858,49 @@ function Spotlight({ onBuy }: { onBuy: (id: string) => void }) {
           borderRadius: 18,
           background: `linear-gradient(140deg, ${C.primaryDark}, ${C.primarySoft})`,
           color: '#fff',
-          padding: '28px 34px',
+          maxWidth: 860,
+          margin: '0 auto',
+          padding: '22px 28px',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
           alignItems: 'center',
-          gap: 28,
+          gap: 20,
           boxShadow: '0 12px 32px rgba(6,51,46,0.18)',
         }}
       >
         <div>
           <Pill tone="accent">★ TOP STORE RECOMMENDATION</Pill>
-          <h3 style={{ margin: '12px 0 8px', fontSize: 'clamp(22px, 2.8vw, 30px)', fontWeight: 900, letterSpacing: -0.5 }}>
+          <h3 style={{ margin: '10px 0 6px', fontSize: 'clamp(20px, 2.4vw, 26px)', fontWeight: 900, letterSpacing: -0.5 }}>
             {p.name}
           </h3>
-          <p style={{ margin: '0 0 16px', fontSize: 13.5, color: 'rgba(255,255,255,0.86)', lineHeight: 1.55 }}>
+          <p style={{ margin: '0 0 12px', fontSize: 13, color: 'rgba(255,255,255,0.86)', lineHeight: 1.5 }}>
             {p.description}
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 18 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
             {highlightSpecs.map((t) => (
-              <span key={t} style={{ fontSize: 11.5, fontWeight: 700, padding: '5px 12px', borderRadius: 99, background: 'rgba(255,255,255,.14)' }}>
+              <span key={t} style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px', borderRadius: 99, background: 'rgba(255,255,255,.14)' }}>
                 ✓ {t}
               </span>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 18, flexWrap: 'wrap' }}>
-            <div style={{ fontSize: 28, fontWeight: 900, color: C.accent }}>{money(p.price)}</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 24, fontWeight: 900, color: C.accent }}>{money(p.price)}</div>
             {p.mrp > p.price && (
-              <div style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)', textDecoration: 'line-through' }}>{money(p.mrp)}</div>
+              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.6)', textDecoration: 'line-through' }}>{money(p.mrp)}</div>
             )}
-            <div style={{ fontSize: 12.5, fontWeight: 800, color: '#4ade80' }}>
+            <div style={{ fontSize: 12, fontWeight: 800, color: '#4ade80' }}>
               {p.stock > 0 ? `${p.stock} units in stock` : 'Check availability'}
             </div>
           </div>
-          <Btn variant="accent" onClick={() => onBuy(p.id)} style={{ padding: '12px 26px', fontSize: 14, fontWeight: 800, borderRadius: 10 }}>
+          <Btn variant="accent" onClick={() => onBuy(p.id)} style={{ padding: '10px 22px', fontSize: 13.5, fontWeight: 800, borderRadius: 10 }}>
             View Details &amp; Buy <Icon name="right" size={16} />
           </Btn>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           <ParallaxLayer offset={18}>
-            <div style={{ filter: 'drop-shadow(0 18px 28px rgba(0,0,0,.4))' }}>
-              <ProductArt category={p.category} color={p.color} size={230} image={p.image} alt={p.name} />
+            <div style={{ background: '#fff', borderRadius: 14, padding: 12, boxShadow: '0 14px 28px rgba(0,0,0,.28)' }}>
+              <ProductArt category={p.category} color={p.color} size={185} image={p.image} alt={p.name} />
             </div>
           </ParallaxLayer>
         </div>
