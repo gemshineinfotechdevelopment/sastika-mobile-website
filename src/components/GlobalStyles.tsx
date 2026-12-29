@@ -155,8 +155,8 @@ html,body{overflow-x:clip;width:100%;max-width:100%}
   .site-mobile-bottom-nav { display: grid !important; }
   .mobile-hide { display: none !important; }
   .catalog-layout-grid { display: flex !important; flex-direction: column !important; gap: 14px !important; }
-  .hero-wrapper { width: calc(100% - 20px) !important; margin: 8px auto 0 !important; border-radius: 18px !important; overflow: hidden !important; position: relative !important; display: block !important; aspect-ratio: 16 / 9 !important; min-height: 190px !important; max-height: 340px !important; }
-  .hero-banner-img { width: 100% !important; height: 100% !important; object-position: center !important; display: block !important; }
+  .hero-wrapper { width: calc(100% - 20px) !important; margin: 8px auto 0 !important; border-radius: 18px !important; overflow: hidden !important; position: relative !important; display: block !important; }
+  .hero-banner-img { width: 100% !important; height: auto !important; max-height: 360px !important; object-position: center !important; display: block !important; }
   .hero-stage-grid { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 12px !important; padding: 18px 16px 14px !important; }
   .hero-stage-visual { order: 1 !important; width: 100% !important; }
   .hero-stage-copy { order: 2 !important; width: 100% !important; text-align: center !important; align-items: center !important; }
