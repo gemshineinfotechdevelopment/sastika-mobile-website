@@ -351,6 +351,7 @@ export default function Home() {
 function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplore: () => void }) {
   const [idx, setIdx] = useState(0);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [fitByIndex, setFitByIndex] = useState<Record<number, 'cover' | 'contain'>>({});
   const safeIdx = banners.length > 0 ? idx % banners.length : 0;
 
   useEffect(() => {
@@ -362,6 +363,17 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
   }, [banners.length]);
 
   const currentSrc = banners[safeIdx] || smartLivingBannerImg;
+  const fitMode = fitByIndex[safeIdx] ?? 'cover';
+
+  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (!naturalWidth || !naturalHeight) return;
+    const ratio = naturalWidth / naturalHeight;
+    // Widescreen banners (>= 1.45 aspect & decent resolution) fill edge-to-edge;
+    // square, portrait, or low-res images use contain + blurred ambient backdrop so nothing clips or pixelates.
+    const nextFit: 'cover' | 'contain' = ratio >= 1.45 && naturalWidth >= 600 ? 'cover' : 'contain';
+    setFitByIndex((prev) => (prev[safeIdx] === nextFit ? prev : { ...prev, [safeIdx]: nextFit }));
+  };
 
   return (
     <section
@@ -394,6 +406,24 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
         boxShadow: '0 14px 34px rgba(11,74,67,0.18)',
       }}
     >
+      {/* Ambient blurred fill when a custom non-widescreen image uses object-fit: contain */}
+      {fitMode === 'contain' && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: -24,
+            backgroundImage: `url("${currentSrc}")`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            filter: 'blur(24px) brightness(0.45)',
+            transform: 'scale(1.08)',
+            pointerEvents: 'none',
+            zIndex: 0,
+          }}
+        />
+      )}
+
       <AnimatePresence mode="wait">
         <motion.img
           key={`${safeIdx}-${currentSrc.slice(0, 48)}`}
@@ -402,14 +432,19 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
           alt={`Sastikaa Mobiles promotional banner ${safeIdx + 1}`}
           loading="eager"
           decoding="sync"
+          onLoad={handleImageLoad}
           initial={banners.length > 1 ? { opacity: 0.35 } : false}
           animate={{ opacity: 1 }}
           exit={banners.length > 1 ? { opacity: 0.35 } : undefined}
           transition={{ duration: 0.35, ease: 'easeOut' }}
           style={{
             width: '100%',
-            height: 'auto',
+            height: '100%',
+            objectFit: fitMode,
+            objectPosition: 'center',
             display: 'block',
+            position: 'relative',
+            zIndex: 1,
           }}
         />
       </AnimatePresence>
