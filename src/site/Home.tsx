@@ -394,21 +394,37 @@ function HeroBannerSection({ banners, onExplore }: { banners: string[]; onExplor
       }}
     >
       {banners.length === 0 ? (
-        <video
-          className="hero-banner-img"
-          src={sastikaBannerVideo}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          style={{
-            width: '100%',
-            height: 'auto',
-            display: 'block',
-            objectFit: 'cover',
-          }}
-        />
+        <>
+          <video
+            className="hero-banner-img hero-banner-video"
+            src={sastikaBannerVideo}
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            disablePictureInPicture
+            disableRemotePlayback
+            controls={false}
+            controlsList="nodownload nofullscreen noremoteplayback noplaybackrate"
+            tabIndex={-1}
+            aria-hidden="true"
+            onEnded={(e) => {
+              const v = e.currentTarget;
+              v.pause();
+              if (!isNaN(v.duration) && v.duration > 0) {
+                v.currentTime = v.duration;
+              }
+            }}
+            style={{
+              width: '100%',
+              height: 'auto',
+              display: 'block',
+              objectFit: 'cover',
+              pointerEvents: 'none',
+            }}
+          />
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: 2 }} />
+        </>
       ) : (
         <AnimatePresence mode="wait">
           <motion.img
