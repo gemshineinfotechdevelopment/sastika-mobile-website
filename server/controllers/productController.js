@@ -143,6 +143,13 @@ export const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
     const patch = { ...req.body };
+    if ('mrp' in patch) {
+      const patchPrice = Number(patch.price) || 0;
+      const patchMrp = Number(patch.mrp) || 0;
+      if (patchMrp <= 0 && patchPrice > 0) {
+        patch.mrp = patchPrice;
+      }
+    }
     if ('warrantyMonths' in patch) {
       patch.warrantyMonths = patch.warrantyMonths !== null && patch.warrantyMonths !== '' ? Math.max(0, Number(patch.warrantyMonths) || 0) : 0;
     }

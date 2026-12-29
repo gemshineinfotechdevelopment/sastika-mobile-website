@@ -428,7 +428,7 @@ export default function AdminAppliances() {
               subCategory: draft.subCategory.trim() || 'Appliance',
               category: 'home-appliances',
               price: appPrice,
-              mrp: Number(draft.mrp) || appPrice,
+              mrp: Math.max(Number(draft.mrp) || appPrice, appPrice),
               emi: finalEmi,
               warrantyMonths: draft.warrantyMonths.trim() !== '' && Number(draft.warrantyMonths) > 0 ? Math.floor(Number(draft.warrantyMonths)) : 0,
               returnDays: draft.returnDays.trim() !== '' && Number(draft.returnDays) > 0 ? Math.floor(Number(draft.returnDays)) : 0,
@@ -461,7 +461,7 @@ export default function AdminAppliances() {
             brand: editing.brand,
             subCategory: editing.subCategory || editing.badge || 'Smart TV',
             price: String(editing.price),
-            mrp: String(editing.mrp),
+            mrp: editing.mrp > editing.price ? String(editing.mrp) : '',
             emi: editing.emi && editing.emi > 0 ? String(editing.emi) : '',
             enableEmi: editing.emi !== undefined && editing.emi !== null ? Number(editing.emi) > 0 : false,
             stock: String(editing.stock),
@@ -490,7 +490,7 @@ export default function AdminAppliances() {
               brand: draft.brand.trim(),
               subCategory: draft.subCategory.trim() || 'Appliance',
               price: editAppPrice,
-              mrp: Number(draft.mrp) || editAppPrice,
+              mrp: Math.max(Number(draft.mrp) || editAppPrice, editAppPrice),
               emi: editFinalEmi,
               warrantyMonths: draft.warrantyMonths.trim() !== '' && Number(draft.warrantyMonths) > 0 ? Math.floor(Number(draft.warrantyMonths)) : 0,
               returnDays: draft.returnDays.trim() !== '' && Number(draft.returnDays) > 0 ? Math.floor(Number(draft.returnDays)) : 0,
@@ -662,8 +662,10 @@ function ApplianceFormModal({
     if (!d.brand.trim()) return setError('Please enter brand name');
     if (!d.subCategory.trim()) return setError('Please type appliance category / type (e.g. Smart TV, Refrigerator, Washing Machine)');
     if (!d.price || isNaN(Number(d.price)) || Number(d.price) <= 0) return setError('Please enter valid selling price');
-    if (!d.mrp || isNaN(Number(d.mrp)) || Number(d.mrp) <= 0) return setError('Please enter valid MRP');
-    if (Number(d.price) > Number(d.mrp)) return setError('Selling price cannot be greater than MRP');
+    if (d.mrp.trim() !== '') {
+      if (isNaN(Number(d.mrp)) || Number(d.mrp) <= 0) return setError('Please enter valid MRP');
+      if (Number(d.price) > Number(d.mrp)) return setError('Selling price cannot be greater than MRP');
+    }
     if (validImgs.length === 0 && !d.image.trim()) return setError('Please upload at least 1 product image');
 
     onSubmit({
@@ -976,7 +978,7 @@ function ApplianceFormModal({
               />
             </FieldRow>
 
-            <FieldRow label="MRP (₹) *">
+            <FieldRow label="MRP (₹) (Optional)">
               <input
                 style={{ ...field, fontWeight: 700, fontSize: 15 }}
                 type="number"

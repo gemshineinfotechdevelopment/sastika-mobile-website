@@ -239,7 +239,9 @@ export default function AdminProducts() {
                   </td>
                   <td style={{ ...td }}>
                     <div style={{ fontWeight: 800, fontSize: 14 }}>{money(p.price)}</div>
-                    <div style={{ fontSize: 11, color: C.muted, fontWeight: 500, textDecoration: 'line-through' }}>{money(p.mrp)}</div>
+                    {p.mrp > p.price && (
+                      <div style={{ fontSize: 11, color: C.muted, fontWeight: 500, textDecoration: 'line-through' }}>{money(p.mrp)}</div>
+                    )}
                     {Number(p.emi) > 0 ? (
                       <div style={{ marginTop: 3 }}>
                         <span
@@ -276,7 +278,13 @@ export default function AdminProducts() {
                       </div>
                     )}
                   </td>
-                  <td style={td}><Tag tone="green">{discount(p.price, p.mrp)}% off</Tag></td>
+                  <td style={td}>
+                    {discount(p.price, p.mrp) > 0 ? (
+                      <Tag tone="green">{discount(p.price, p.mrp)}% off</Tag>
+                    ) : (
+                      <Tag tone="gray">—</Tag>
+                    )}
+                  </td>
                   <td style={{ ...td, fontWeight: 800, color: p.stock <= (p.reorderAt ?? 2) ? C.danger : C.text }}>{p.stock}</td>
                   <td style={td}>{p.stock === 0 ? <Tag tone="red">Out of stock</Tag> : p.stock <= (p.reorderAt ?? 2) ? <Tag tone="amber">Low stock</Tag> : <Tag tone="green">In stock</Tag>}</td>
                   <td style={td}>
@@ -314,7 +322,7 @@ export default function AdminProducts() {
             brand: editing.brand,
             category: editing.category,
             price: String(editing.price),
-            mrp: String(editing.mrp),
+            mrp: editing.mrp > editing.price ? String(editing.mrp) : '',
             emi: editing.emi && editing.emi > 0 ? String(editing.emi) : '',
             enableEmi: editing.emi !== undefined && editing.emi !== null ? Number(editing.emi) > 0 : false,
             stock: String(editing.stock),
@@ -658,7 +666,7 @@ function ProductForm({
               />
             </FieldRow>
 
-            <FieldRow label="MRP (₹) *">
+            <FieldRow label="MRP (₹) (Optional)">
               <input
                 style={{ ...field, fontWeight: 700, fontSize: 15 }}
                 type="number"
