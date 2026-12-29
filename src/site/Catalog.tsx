@@ -49,9 +49,10 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
   const base = useMemo(
     () =>
       products.filter((p) => {
-        if (dealsOnly || q.trim() || urlBrand) {
-          // Allow deals, global search & Popular Brand selection across all store products (phones, accessories, appliances)
-          if (kind === 'phones' && (dealsOnly || urlQuery || urlBrand)) return true;
+        if (kind === 'phones' && (urlDeals || urlQuery || urlBrand)) {
+          // Allow Offers (/mobiles?deals=1), global search (?q=), & Popular Brand (?brand=) across all store products;
+          // when toggling "Discounts Only" on the Mobiles page itself, keep it strictly Smartphones & iPhones.
+          return true;
         }
         if (kind === 'phones') {
           if (phoneType === 'smartphones') return isSmartphone(p.category, p.brand);
@@ -60,7 +61,7 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
         }
         return isAccessory(p.category);
       }),
-    [products, kind, phoneType, dealsOnly, q, urlQuery, urlBrand],
+    [products, kind, phoneType, urlDeals, urlQuery, urlBrand],
   );
 
   const brands = useMemo(() => ['All', ...getUniqueProductBrands(base)], [base]);
