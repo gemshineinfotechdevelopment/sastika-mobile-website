@@ -12,7 +12,6 @@ import { isAccessory, isAppliance, isIPhone, isSmartphone } from '../categoryUti
 const DRAWER_LINKS: { to: string; label: string; icon: IconName; badge?: string }[] = [
   { to: '/', label: 'Home', icon: 'home' },
   { to: '/mobiles', label: 'Mobiles', icon: 'phone' },
-  { to: '/mobiles?type=smartphones', label: 'Smartphones', icon: 'cpu' },
   { to: '/accessories', label: 'Accessories', icon: 'headphones' },
   { to: '/appliances', label: 'Home Appliances', icon: 'tv', badge: 'New' },
   { to: '/mobiles?deals=1', label: 'Offers & Deals', icon: 'tag' },
@@ -30,7 +29,6 @@ const ALL_CATEGORY_ITEMS: {
   countKey?: 'phones' | 'iphones' | 'accessories' | 'appliances';
 }[] = [
   { title: 'All Mobiles', sub: 'Latest 5G & Flagships', to: '/mobiles', icon: 'phone', countKey: 'phones' },
-  { title: 'Smartphones', sub: 'Android 5G & Budget', to: '/mobiles?type=smartphones', icon: 'cpu', countKey: 'phones' },
   { title: 'Apple iPhones', sub: 'Official India Warranty', to: '/mobiles?type=iphones', icon: 'award', countKey: 'iphones' },
   { title: 'Accessories & Audio', sub: 'Chargers, TWS, Cases', to: '/accessories', icon: 'headphones', countKey: 'accessories' },
   { title: 'Home Appliances', sub: 'TVs, Fridges, Washers, AC', to: '/appliances', icon: 'tv', countKey: 'appliances' },
@@ -151,7 +149,7 @@ export default function SiteLayout() {
     const full = pathname + search;
     if (path === '/') return pathname === '/';
     if (path.includes('?')) return full === path;
-    if (path === '/mobiles') return pathname === '/mobiles' && !search.includes('type=smartphones') && !search.includes('deals=1');
+    if (path === '/mobiles') return pathname === '/mobiles' && !search.includes('deals=1');
     return pathname === path;
   };
 
@@ -1045,7 +1043,6 @@ export default function SiteLayout() {
               {[
                 { to: '/', label: 'Home', icon: 'home' as IconName },
                 { to: '/mobiles', label: 'Mobiles', icon: 'phone' as IconName },
-                { to: '/mobiles?type=smartphones', label: 'Smartphones', icon: 'cpu' as IconName },
                 { to: '/accessories', label: 'Accessories', icon: 'headphones' as IconName },
                 { to: '/appliances', label: 'Home Appliances', icon: 'tv' as IconName },
                 { to: '/mobiles?deals=1', label: 'Offers', icon: 'tag' as IconName },
@@ -1179,7 +1176,6 @@ export default function SiteLayout() {
             <div style={{ fontSize: 12.5, fontWeight: 800, letterSpacing: 1.2, color: C.accent, marginBottom: 14 }}>SHOP CATEGORIES</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9, fontSize: 13, color: 'rgba(255,255,255,0.82)', alignItems: 'flex-start' }}>
               <button onClick={() => nav('/mobiles')}>All Mobiles &amp; 5G Phones</button>
-              <button onClick={() => nav('/mobiles?type=smartphones')}>Android Smartphones</button>
               <button onClick={() => nav('/mobiles?type=iphones')}>Apple iPhones</button>
               <button onClick={() => nav('/accessories')}>Accessories &amp; Audio</button>
               <button onClick={() => nav('/appliances')}>Home Appliances &amp; TVs</button>

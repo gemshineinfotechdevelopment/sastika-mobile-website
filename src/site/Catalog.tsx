@@ -5,7 +5,6 @@ import { C, discount } from '../theme';
 import { useStore } from '../store';
 import { isSmartphone, isIPhone, isAccessory } from '../categoryUtils';
 import Icon from '../components/Icon';
-import { StaggerGrid, StaggerItem } from '../components/anim';
 import ProductCard from './ProductCard';
 import { Pill, ProductGridSkeleton } from './ui';
 
@@ -444,13 +443,13 @@ export default function Catalog({ kind }: { kind: 'phones' | 'accessories' }) {
               </button>
             </div>
           ) : (
-            <StaggerGrid className="product-cards-grid">
+            <div className="product-cards-grid">
               {list.slice(0, limit).map((p) => (
-                <StaggerItem key={p.id} style={{ display: 'flex', height: '100%' }}>
+                <div key={p.id} style={{ display: 'flex', height: '100%', minWidth: 0 }}>
                   <ProductCard p={p} />
-                </StaggerItem>
+                </div>
               ))}
-            </StaggerGrid>
+            </div>
           )}
 
           {limit < list.length && (

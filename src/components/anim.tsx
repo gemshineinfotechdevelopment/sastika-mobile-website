@@ -107,32 +107,10 @@ export function StaggerGrid({
   className?: string;
   style?: CSSProperties;
 }) {
-  const prefersReduced = useReducedMotion();
-  if (prefersReduced) {
-    return (
-      <div className={className} style={style}>
-        {children}
-      </div>
-    );
-  }
   return (
-    <motion.div
-      className={className}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.06 }}
-      variants={{
-        hidden: {},
-        visible: {
-          transition: {
-            staggerChildren: 0.045,
-          },
-        },
-      }}
-      style={style}
-    >
+    <div className={className} style={style}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -156,14 +134,10 @@ export function StaggerItem({
   return (
     <motion.div
       className={className}
-      variants={{
-        hidden: { opacity: 0, y: 16 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
-        },
-      }}
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.01 }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
       style={{ willChange: 'transform, opacity', ...style }}
     >
       {children}
